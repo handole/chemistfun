@@ -1,5 +1,5 @@
 """Service engine perhitungan dan verifikasi kimia untuk virtual lab."""
-from typing import Any, Dict, Tuple
+from typing import Any, Dict, List, Tuple
 
 
 class ChemistryEngine:
@@ -124,3 +124,57 @@ class ChemistryEngine:
             return False, None, "Tahap tidak valid"
         except Exception as e:
             return False, None, f"Kesalahan format input: {str(e)}"
+
+    @staticmethod
+    def verify_worksheet(
+        fields_schema: List[Dict[str, Any]],
+        answers: Dict[str, Any],
+        success_feedback: str = "",
+        error_feedback: str = "",
+    ) -> Tuple[bool, float, str]:
+        """
+        Memvalidasi jawaban LKS Digital berdasarkan fields_schema.
+        Return: (is_correct, score_0_to_100, feedback)
+        """
+        if not fields_schema:
+            return True, 100.0, "Jawaban LKS tersimpan."
+
+        correct_count = 0
+        total = len(fields_schema)
+        wrong_labels: List[str] = []
+
+        for field in fields_schema:
+            key = field.get("key")
+            expected = field.get("expected")
+            label = field.get("label", key)
+            field_type = field.get("type", "number")
+            tolerance = float(field.get("tolerance", 0.05))
+            raw_val = answers.get(key)
+
+            if raw_val is None or str(raw_val).strip() == "":
+                wrong_labels.append(str(label))
+                continue
+
+            if field_type == "number":
+                try:
+                    num_val = float(str(raw_val).replace(",", "."))
+                    exp_num = float(expected)
+                    if abs(num_val - exp_num) <= tolerance:
+                        correct_count += 1
+                    else:
+                        wrong_labels.append(str(label))
+                except (ValueError, TypeError):
+                    wrong_labels.append(str(label))
+            else:
+                if str(raw_val).strip().lower() == str(expected).strip().lower():
+                    correct_count += 1
+                else:
+                    wrong_labels.append(str(label))
+
+        score = round((correct_count / total) * 100.0, 2)
+        is_correct = correct_count == total
+        if is_correct:
+            fb = success_feedback or "Semua jawaban LKS benar!"
+        else:
+            fb = error_feedback or f"Periksa kembali bagian: {', '.join(wrong_labels)}."
+        return is_correct, score, fb

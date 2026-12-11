@@ -1,4 +1,5 @@
-from typing import Any, Dict, Optional
+from datetime import datetime
+from typing import Any, Dict, List, Optional
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -65,6 +66,7 @@ class MaterialResponse(MaterialBase):
 class VirtualLabBase(BaseModel):
     ai_prompt_history: Optional[str] = Field(None, description="Teacher prompt history to AI")
     config_data: Dict[str, Any] = Field(default_factory=dict, description="AI/Simulation config parameters for Vue.js")
+    html: Optional[str] = Field(None, description="Full HTML page content for the virtual lab")
     status: VirtualLabStatus = Field(default=VirtualLabStatus.DRAFT, description="Status of the virtual lab")
 
 
@@ -75,6 +77,7 @@ class VirtualLabCreate(VirtualLabBase):
 class VirtualLabUpdate(BaseModel):
     ai_prompt_history: Optional[str] = None
     config_data: Optional[Dict[str, Any]] = None
+    html: Optional[str] = None
     status: Optional[VirtualLabStatus] = None
 
 
@@ -126,6 +129,64 @@ class AIChemBotResponse(BaseModel):
     answer: str
 
 
+# --- Worksheet (LKS Digital) Schemas ---
+
+class WorksheetBase(BaseModel):
+    title: str = Field(..., min_length=1, max_length=255, description="Judul kegiatan LKS")
+    module_number: int = Field(default=1, ge=1, description="Nomor modul terkait (1..4)")
+    scenario_refs: List[Dict[str, Any]] = Field(default_factory=list, description="Referensi skenario lab terkait")
+    prompt_html: str = Field(..., min_length=1, description="Instruksi/pertanyaan LKS")
+    fields_schema: List[Dict[str, Any]] = Field(default_factory=list, description="Skema field input & kunci jawaban")
+    order_index: int = Field(default=0, ge=0, description="Urutan tampil LKS")
+    is_published: bool = Field(default=True, description="Status publikasi LKS")
+
+
+class WorksheetCreate(WorksheetBase):
+    material_id: Optional[int] = Field(None, description="ID materi terkait")
+    virtual_lab_id: Optional[int] = Field(None, description="ID virtual lab terkait")
+
+
+class WorksheetUpdate(BaseModel):
+    material_id: Optional[int] = None
+    virtual_lab_id: Optional[int] = None
+    title: Optional[str] = Field(None, min_length=1, max_length=255)
+    module_number: Optional[int] = Field(None, ge=1)
+    scenario_refs: Optional[List[Dict[str, Any]]] = None
+    prompt_html: Optional[str] = None
+    fields_schema: Optional[List[Dict[str, Any]]] = None
+    order_index: Optional[int] = Field(None, ge=0)
+    is_published: Optional[bool] = None
+
+
+class WorksheetResponse(WorksheetBase):
+    id: int
+    uuid: UUID
+    material_id: Optional[int] = None
+    virtual_lab_id: Optional[int] = None
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class WorksheetSubmitRequest(BaseModel):
+    answers: Dict[str, Any] = Field(default_factory=dict, description="Jawaban siswa per key field")
+
+
+class WorksheetSubmissionResponse(BaseModel):
+    id: int
+    uuid: UUID
+    worksheet_id: int
+    student_id: int
+    answers: Dict[str, Any]
+    is_correct: bool
+    score: float
+    feedback: Optional[str] = None
+    submitted_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 
 __all__ = [
     "ModuleBase",
@@ -148,5 +209,11 @@ __all__ = [
     "AIMaterialGenerateResponse",
     "AIChemBotRequest",
     "AIChemBotResponse",
+    "WorksheetBase",
+    "WorksheetCreate",
+    "WorksheetUpdate",
+    "WorksheetResponse",
+    "WorksheetSubmitRequest",
+    "WorksheetSubmissionResponse",
 ]
 

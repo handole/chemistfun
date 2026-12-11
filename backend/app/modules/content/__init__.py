@@ -1,5 +1,12 @@
 from app.modules.content.controller import ContentController, content_controller
-from app.modules.content.models import Material, Module, VirtualLab, VirtualLabStatus
+from app.modules.content.models import (
+    Material,
+    Module,
+    VirtualLab,
+    VirtualLabStatus,
+    Worksheet,
+    WorksheetSubmission,
+)
 from app.modules.content.schemas import (
     MaterialBase,
     MaterialCreate,
@@ -13,6 +20,12 @@ from app.modules.content.schemas import (
     VirtualLabCreate,
     VirtualLabResponse,
     VirtualLabUpdate,
+    WorksheetBase,
+    WorksheetCreate,
+    WorksheetResponse,
+    WorksheetSubmissionResponse,
+    WorksheetSubmitRequest,
+    WorksheetUpdate,
 )
 
 __all__ = [
@@ -20,6 +33,8 @@ __all__ = [
     "Material",
     "VirtualLab",
     "VirtualLabStatus",
+    "Worksheet",
+    "WorksheetSubmission",
     "ContentController",
     "content_controller",
     "ModuleBase",
@@ -34,4 +49,10 @@ __all__ = [
     "VirtualLabCreate",
     "VirtualLabUpdate",
     "VirtualLabResponse",
+    "WorksheetBase",
+    "WorksheetCreate",
+    "WorksheetUpdate",
+    "WorksheetResponse",
+    "WorksheetSubmitRequest",
+    "WorksheetSubmissionResponse",
 ]

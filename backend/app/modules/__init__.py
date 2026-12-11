@@ -1,6 +1,13 @@
 from app.modules.users.models import User, UserRole
 from app.modules.classes.models import Class, ClassStudent
-from app.modules.content.models import Material, Module, VirtualLab, VirtualLabStatus
+from app.modules.content.models import (
+    Material,
+    Module,
+    VirtualLab,
+    VirtualLabStatus,
+    Worksheet,
+    WorksheetSubmission,
+)
 from app.modules.assessment.models import (
     EvaluationMetric,
     Question,
@@ -24,6 +31,8 @@ __all__ = [
     "Material",
     "VirtualLabStatus",
     "VirtualLab",
+    "Worksheet",
+    "WorksheetSubmission",
     "EvaluationMetric",
     "Quiz",
     "QuestionType",

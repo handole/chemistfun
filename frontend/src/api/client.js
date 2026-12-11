@@ -206,6 +206,22 @@ export const api = {
         body: JSON.stringify({ question }),
       })
     },
+    listWorksheets(params = {}) {
+      const q = new URLSearchParams()
+      if (params.material_id) q.append('material_id', params.material_id)
+      if (params.virtual_lab_id) q.append('virtual_lab_id', params.virtual_lab_id)
+      const qs = q.toString()
+      return request(`/content/worksheets${qs ? `?${qs}` : ''}`)
+    },
+    listMyWorksheetSubmissions() {
+      return request('/content/worksheets/my-submissions')
+    },
+    submitWorksheet(worksheetUuid, answers) {
+      return request(`/content/worksheets/${worksheetUuid}/submit`, {
+        method: 'POST',
+        body: JSON.stringify({ answers }),
+      })
+    },
   },
 
   // Assessment (Metrics, Quizzes, Questions, Attempts)

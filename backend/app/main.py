@@ -5,6 +5,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.core.database import Base, engine
 from app.core.config import CORS_ORIGINS, CORS_ORIGIN_REGEX, ENVIRONMENT
 import app.modules  # Register all models with Base.metadata
+from app.modules.content.seed_stoikiolab import seed_stoikiolab_defaults
+from app.core.database import AsyncSessionLocal
 
 # Import all routers
 from app.modules.auth.router import router as auth_router
@@ -20,6 +22,12 @@ async def lifespan(app: FastAPI):
     # Ensure database tables exist upon startup asynchronously in development
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+    try:
+        async with AsyncSessionLocal() as session:
+            await seed_stoikiolab_defaults(session)
+    except Exception:
+        # Avoid blocking startup if DB is temporarily unavailable during isolated tests
+        pass
     yield
     await engine.dispose()
 

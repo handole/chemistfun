@@ -5,7 +5,14 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.classes.models import GradeLevel
-from app.modules.content.models import Material, Module, VirtualLab, VirtualLabStatus
+from app.modules.content.models import (
+    Material,
+    Module,
+    VirtualLab,
+    VirtualLabStatus,
+    Worksheet,
+    WorksheetSubmission,
+)
 from app.modules.content.schemas import (
     MaterialCreate,
     MaterialUpdate,
@@ -13,6 +20,8 @@ from app.modules.content.schemas import (
     ModuleUpdate,
     VirtualLabCreate,
     VirtualLabUpdate,
+    WorksheetCreate,
+    WorksheetUpdate,
 )
 
 
@@ -197,6 +206,8 @@ class ContentController:
         if existing:
             existing.ai_prompt_history = obj_in.ai_prompt_history
             existing.config_data = obj_in.config_data
+            if obj_in.html is not None:
+                existing.html = obj_in.html
             existing.status = obj_in.status
             db.add(existing)
             await db.commit()
@@ -207,6 +218,7 @@ class ContentController:
             material_id=obj_in.material_id,
             ai_prompt_history=obj_in.ai_prompt_history,
             config_data=obj_in.config_data,
+            html=obj_in.html,
             status=obj_in.status,
         )
         db.add(db_obj)
@@ -241,6 +253,120 @@ class ContentController:
             await db.delete(lab_obj)
             await db.commit()
         return lab_obj
+
+    # =========================================================================
+    # Worksheet (LKS Digital) Operations
+    # =========================================================================
+
+    @staticmethod
+    async def list_worksheets(
+        db: AsyncSession,
+        material_id: Optional[int] = None,
+        virtual_lab_id: Optional[int] = None,
+        published_only: bool = False,
+    ) -> List[Worksheet]:
+        query = select(Worksheet).order_by(Worksheet.module_number.asc(), Worksheet.order_index.asc(), Worksheet.id.asc())
+        if material_id is not None:
+            query = query.where(Worksheet.material_id == material_id)
+        if virtual_lab_id is not None:
+            query = query.where(Worksheet.virtual_lab_id == virtual_lab_id)
+        if published_only:
+            query = query.where(Worksheet.is_published == True)  # noqa: E712
+        result = await db.execute(query)
+        return list(result.scalars().all())
+
+    @staticmethod
+    async def get_worksheet_by_uuid(db: AsyncSession, worksheet_uuid: UUID) -> Optional[Worksheet]:
+        result = await db.execute(select(Worksheet).where(Worksheet.uuid == worksheet_uuid))
+        return result.scalar_one_or_none()
+
+    @staticmethod
+    async def create_worksheet(db: AsyncSession, obj_in: WorksheetCreate) -> Worksheet:
+        db_obj = Worksheet(
+            material_id=obj_in.material_id,
+            virtual_lab_id=obj_in.virtual_lab_id,
+            title=obj_in.title,
+            module_number=obj_in.module_number,
+            scenario_refs=obj_in.scenario_refs,
+            prompt_html=obj_in.prompt_html,
+            fields_schema=obj_in.fields_schema,
+            order_index=obj_in.order_index,
+            is_published=obj_in.is_published,
+        )
+        db.add(db_obj)
+        await db.commit()
+        await db.refresh(db_obj)
+        return db_obj
+
+    @staticmethod
+    async def update_worksheet(
+        db: AsyncSession,
+        db_obj: Worksheet,
+        obj_in: Union[WorksheetUpdate, Dict[str, Any]],
+    ) -> Worksheet:
+        update_data = obj_in if isinstance(obj_in, dict) else obj_in.model_dump(exclude_unset=True)
+        for field, value in update_data.items():
+            if hasattr(db_obj, field):
+                setattr(db_obj, field, value)
+        db.add(db_obj)
+        await db.commit()
+        await db.refresh(db_obj)
+        return db_obj
+
+    @staticmethod
+    async def delete_worksheet(db: AsyncSession, worksheet: Worksheet) -> None:
+        await db.delete(worksheet)
+        await db.commit()
+
+    @staticmethod
+    async def upsert_worksheet_submission(
+        db: AsyncSession,
+        worksheet_id: int,
+        student_id: int,
+        answers: Dict[str, Any],
+        is_correct: bool,
+        score: float,
+        feedback: str,
+    ) -> WorksheetSubmission:
+        result = await db.execute(
+            select(WorksheetSubmission).where(
+                WorksheetSubmission.worksheet_id == worksheet_id,
+                WorksheetSubmission.student_id == student_id,
+            )
+        )
+        existing = result.scalar_one_or_none()
+        if existing:
+            existing.answers = answers
+            existing.is_correct = is_correct
+            existing.score = score
+            existing.feedback = feedback
+            db.add(existing)
+            await db.commit()
+            await db.refresh(existing)
+            return existing
+
+        submission = WorksheetSubmission(
+            worksheet_id=worksheet_id,
+            student_id=student_id,
+            answers=answers,
+            is_correct=is_correct,
+            score=score,
+            feedback=feedback,
+        )
+        db.add(submission)
+        await db.commit()
+        await db.refresh(submission)
+        return submission
+
+    @staticmethod
+    async def list_student_worksheet_submissions(
+        db: AsyncSession,
+        student_id: int,
+    ) -> List[WorksheetSubmission]:
+        result = await db.execute(
+            select(WorksheetSubmission).where(WorksheetSubmission.student_id == student_id)
+        )
+        return list(result.scalars().all())
 
 
 content_controller = ContentController()

@@ -26,6 +26,11 @@ from app.modules.content.schemas import (
     AIMaterialGenerateResponse,
     AIChemBotRequest,
     AIChemBotResponse,
+    WorksheetCreate,
+    WorksheetResponse,
+    WorksheetSubmissionResponse,
+    WorksheetSubmitRequest,
+    WorksheetUpdate,
 )
 from app.modules.content.chemistry_engine import ChemistryEngine
 from app.services.ai_generator import AIGenerator
@@ -460,4 +465,119 @@ async def chat_with_chembot(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Kimi mengalami kendala: {str(exc)}",
         )
+
+
+# =============================================================================
+# Worksheets (LKS Digital) Endpoints
+# =============================================================================
+
+@router.get(
+    "/worksheets",
+    response_model=List[WorksheetResponse],
+    summary="List digital worksheets (LKS)",
+)
+async def list_worksheets(
+    material_id: Optional[int] = Query(None, description="Filter by material ID"),
+    virtual_lab_id: Optional[int] = Query(None, description="Filter by virtual lab ID"),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    published_only = current_user.role == UserRole.STUDENT
+    return await ContentController.list_worksheets(
+        db,
+        material_id=material_id,
+        virtual_lab_id=virtual_lab_id,
+        published_only=published_only,
+    )
+
+
+@router.get(
+    "/worksheets/my-submissions",
+    response_model=List[WorksheetSubmissionResponse],
+    summary="List current user's worksheet submissions",
+)
+async def list_my_worksheet_submissions(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    return await ContentController.list_student_worksheet_submissions(db, student_id=current_user.id)
+
+
+@router.post(
+    "/worksheets",
+    response_model=WorksheetResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Create a new worksheet (Teacher only)",
+)
+async def create_worksheet(
+    payload: WorksheetCreate,
+    current_user: User = Depends(require_teacher),
+    db: AsyncSession = Depends(get_db),
+):
+    return await ContentController.create_worksheet(db, obj_in=payload)
+
+
+@router.patch(
+    "/worksheets/{worksheet_uuid}",
+    response_model=WorksheetResponse,
+    summary="Update worksheet by UUID (Teacher only)",
+)
+async def update_worksheet(
+    worksheet_uuid: UUID,
+    payload: WorksheetUpdate,
+    current_user: User = Depends(require_teacher),
+    db: AsyncSession = Depends(get_db),
+):
+    ws = require_record(
+        await ContentController.get_worksheet_by_uuid(db, worksheet_uuid=worksheet_uuid),
+        detail=f"Worksheet '{worksheet_uuid}' not found.",
+    )
+    return await ContentController.update_worksheet(db, db_obj=ws, obj_in=payload)
+
+
+@router.delete(
+    "/worksheets/{worksheet_uuid}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Delete worksheet by UUID (Teacher only)",
+)
+async def delete_worksheet(
+    worksheet_uuid: UUID,
+    current_user: User = Depends(require_teacher),
+    db: AsyncSession = Depends(get_db),
+):
+    ws = require_record(
+        await ContentController.get_worksheet_by_uuid(db, worksheet_uuid=worksheet_uuid),
+        detail=f"Worksheet '{worksheet_uuid}' not found.",
+    )
+    await ContentController.delete_worksheet(db, worksheet=ws)
+
+
+@router.post(
+    "/worksheets/{worksheet_uuid}/submit",
+    response_model=WorksheetSubmissionResponse,
+    summary="Submit and verify student worksheet answers",
+)
+async def submit_worksheet(
+    worksheet_uuid: UUID,
+    payload: WorksheetSubmitRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    ws = require_record(
+        await ContentController.get_worksheet_by_uuid(db, worksheet_uuid=worksheet_uuid),
+        detail=f"Worksheet '{worksheet_uuid}' not found.",
+    )
+    is_correct, score, feedback = ChemistryEngine.verify_worksheet(
+        fields_schema=ws.fields_schema or [],
+        answers=payload.answers,
+    )
+    return await ContentController.upsert_worksheet_submission(
+        db=db,
+        worksheet_id=ws.id,
+        student_id=current_user.id,
+        answers=payload.answers,
+        is_correct=is_correct,
+        score=score,
+        feedback=feedback,
+    )
 
