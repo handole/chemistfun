@@ -11,7 +11,7 @@ Platform ini mendukung pengelolaan kurikulum terpusat per tingkatan kelas, labor
 - **Backend**: Python 3.10+, [FastAPI](https://fastapi.tiangolo.com/), [SQLAlchemy 2.0](https://www.sqlalchemy.org/) (AsyncPG), Pydantic v2
 - **Database**: [PostgreSQL 16](https://www.postgresql.org/) (Native `JSONB`, `UUID`, dan Enum)
 - **Frontend**: [Vue.js 3](https://vuejs.org/) (Composition API), Vite, Tailwind CSS, Lucide Icons
-- **AI Integration**: AI Tutor (Kimi), AI Lab Generator, AI Material Drafter via 9router gateway / Gemini API
+- **AI Integration**: AI Tutor (Kimi), AI Lab Generator, AI Material Drafter via Google Gemini API
 - **Containerization**: [Docker](https://www.docker.com/) & Docker Compose
 
 ---

@@ -1,19 +1,25 @@
-"""AI Generator Service: Melakukan panggilan HTTP async ke LLM Provider (Gemini / OpenAI)."""
+"""AI Generator Service: Melakukan panggilan HTTP async ke Google Gemini API."""
+import asyncio
 import json
+import logging
 import re
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 import httpx
 
 from app.core.config import (
-    AI_PROVIDER,
     GEMINI_API_KEY,
+    GEMINI_FALLBACK_MODEL,
     GEMINI_MODEL,
-    NINE_ROUTER_API_KEY,
-    NINE_ROUTER_BASE_URL,
-    NINE_ROUTER_MODEL,
 )
 from app.services.prompt_engine import PromptEngine
+
+logger = logging.getLogger(__name__)
+_RETRYABLE_STATUS_CODES = {429, 500, 502, 503, 504}
+
+
+class _RetryableGeminiError(RuntimeError):
+    """Error sementara dari Gemini API yang layak dicoba ulang atau di-fallback."""
 
 
 class AIGenerator:
@@ -26,6 +32,49 @@ class AIGenerator:
             return match.group(1).strip()
         return text
 
+    @staticmethod
+    def _normalize_model_name(model_name: str) -> str:
+        return model_name.strip().replace("gemini/", "").replace("models/", "")
+
+    @staticmethod
+    def _extract_gemini_text(data: Dict[str, Any]) -> str:
+        try:
+            parts = data["candidates"][0]["content"]["parts"]
+            text_parts = [
+                p["text"]
+                for p in parts
+                if isinstance(p, dict) and "text" in p and not p.get("thought")
+            ]
+            if text_parts:
+                return "\n".join(text_parts)
+            return parts[0]["text"]
+        except (KeyError, IndexError, TypeError) as err:
+            raise RuntimeError(f"Gagal mem-parsing format respons Gemini: {str(err)}") from err
+
+    @classmethod
+    async def _request_gemini_once(
+        cls,
+        client: httpx.AsyncClient,
+        model_name: str,
+        payload: Dict[str, Any],
+    ) -> str:
+        url = (
+            f"https://generativelanguage.googleapis.com/v1beta/models/"
+            f"{model_name}:generateContent?key={GEMINI_API_KEY}"
+        )
+        try:
+            response = await client.post(url, json=payload)
+        except httpx.RequestError as err:
+            raise _RetryableGeminiError(f"Koneksi ke Gemini API gagal ({model_name}): {err}") from err
+
+        if response.status_code != 200:
+            message = f"Gemini API Error [{response.status_code}] ({model_name}): {response.text}"
+            if response.status_code in _RETRYABLE_STATUS_CODES:
+                raise _RetryableGeminiError(message)
+            raise RuntimeError(message)
+
+        return cls._extract_gemini_text(response.json())
+
     @classmethod
     async def _call_gemini(
         cls,
@@ -33,19 +82,22 @@ class AIGenerator:
         user_prompt: str,
         response_mime_type: Optional[str] = None,
     ) -> str:
-        """Panggilan async ke REST API Google Gemini."""
+        """Panggilan async ke REST API Google Gemini dengan retry & fallback model otomatis."""
         if not GEMINI_API_KEY:
             raise ValueError(
                 "GEMINI_API_KEY belum dikonfigurasi pada file environment (.env)."
             )
+        if not GEMINI_MODEL:
+            raise ValueError(
+                "GEMINI_MODEL belum dikonfigurasi pada file environment (.env)."
+            )
 
-        # Normalize model name if user wrote prefix like "gemini/gemini-2.0-flash" or "models/..."
-        clean_model = GEMINI_MODEL.replace("gemini/", "").replace("models/", "")
-
-        url = (
-            f"https://generativelanguage.googleapis.com/v1beta/models/"
-            f"{clean_model}:generateContent?key={GEMINI_API_KEY}"
-        )
+        primary_model = cls._normalize_model_name(GEMINI_MODEL)
+        models_to_try: List[str] = [primary_model]
+        if GEMINI_FALLBACK_MODEL:
+            fallback_model = cls._normalize_model_name(GEMINI_FALLBACK_MODEL)
+            if fallback_model and fallback_model != primary_model:
+                models_to_try.append(fallback_model)
 
         gen_config: Dict[str, Any] = {
             "temperature": 0.4,
@@ -63,62 +115,33 @@ class AIGenerator:
             "generationConfig": gen_config,
         }
 
-        async with httpx.AsyncClient(timeout=30.0) as client:
-            response = await client.post(url, json=payload)
-            if response.status_code != 200:
-                raise RuntimeError(
-                    f"Gemini API Error [{response.status_code}]: {response.text}"
-                )
-            data = response.json()
-            try:
-                candidate_text = data["candidates"][0]["content"]["parts"][0]["text"]
-                return candidate_text
-            except (KeyError, IndexError) as err:
-                raise RuntimeError(f"Gagal mem-parsing format respons Gemini: {str(err)}")
+        last_error: Optional[Exception] = None
+        async with httpx.AsyncClient(timeout=25.0) as client:
+            for model_idx, model_name in enumerate(models_to_try):
+                max_attempts = 2 if model_idx == 0 else 1
+                for attempt in range(1, max_attempts + 1):
+                    try:
+                        return await cls._request_gemini_once(client, model_name, payload)
+                    except _RetryableGeminiError as err:
+                        last_error = err
+                        logger.warning(
+                            "Gemini attempt %d/%d failed for %s: %s",
+                            attempt,
+                            max_attempts,
+                            model_name,
+                            err,
+                        )
+                        if attempt < max_attempts:
+                            await asyncio.sleep(1.0)
 
-    @classmethod
-    async def _call_9router(cls, system_instruction: str, user_prompt: str) -> str:
-        """Panggilan async ke REST API 9router (OpenAI-compatible format)."""
-        if not NINE_ROUTER_API_KEY:
-            raise ValueError(
-                "NINE_ROUTER_API_KEY belum dikonfigurasi pada file environment (.env)."
-            )
-
-        url = f"{NINE_ROUTER_BASE_URL}/chat/completions"
-        headers = {
-            "Authorization": f"Bearer {NINE_ROUTER_API_KEY}",
-            "Content-Type": "application/json",
-        }
-        # 9router defaults to streaming chunks; explicitly enforce stream: false for atomic JSON
-        payload = {
-            "model": NINE_ROUTER_MODEL,
-            "messages": [
-                {"role": "system", "content": system_instruction},
-                {"role": "user", "content": user_prompt},
-            ],
-            "stream": False,
-            "temperature": 0.4,
-        }
-
-        async with httpx.AsyncClient(timeout=30.0) as client:
-            response = await client.post(url, headers=headers, json=payload)
-            if response.status_code != 200:
-                raise RuntimeError(
-                    f"9router API Error [{response.status_code}]: {response.text}"
-                )
-            data = response.json()
-            return data["choices"][0]["message"]["content"]
+        raise last_error or RuntimeError("Gagal memanggil Gemini API.")
 
     @classmethod
     async def generate_json(cls, system_instruction: str, user_prompt: str) -> Dict[str, Any]:
-        """Panggil provider terpilih dan pastikan return valid dictionary JSON."""
-        provider = AI_PROVIDER.lower()
-        if provider == "9router" or provider == "openai":
-            raw_text = await cls._call_9router(system_instruction, user_prompt)
-        else:
-            raw_text = await cls._call_gemini(
-                system_instruction, user_prompt, response_mime_type="application/json"
-            )
+        """Panggil Gemini API dan pastikan return valid dictionary JSON."""
+        raw_text = await cls._call_gemini(
+            system_instruction, user_prompt, response_mime_type="application/json"
+        )
 
         cleaned = cls._clean_json_text(raw_text)
         try:
@@ -162,35 +185,8 @@ class AIGenerator:
 
     @classmethod
     async def ask_chembot(cls, question: str) -> str:
-        """Menjawab pertanyaan siswa melalui Kimi AI Tutor dengan fallback otomatis."""
+        """Menjawab pertanyaan siswa melalui Kimi AI Tutor via Google Gemini API."""
         prompt_data = PromptEngine.build_tutor_prompt(question)
-        provider = AI_PROVIDER.lower()
-
-        if provider == "9router" or provider == "openai":
-            try:
-                return await cls._call_9router(
-                    prompt_data["system_instruction"], prompt_data["user_prompt"]
-                )
-            except Exception as e_9router:
-                if GEMINI_API_KEY:
-                    try:
-                        return await cls._call_gemini(
-                            prompt_data["system_instruction"], prompt_data["user_prompt"]
-                        )
-                    except Exception:
-                        pass
-                raise e_9router
-        else:
-            try:
-                return await cls._call_gemini(
-                    prompt_data["system_instruction"], prompt_data["user_prompt"]
-                )
-            except Exception as e_gemini:
-                if NINE_ROUTER_API_KEY:
-                    try:
-                        return await cls._call_9router(
-                            prompt_data["system_instruction"], prompt_data["user_prompt"]
-                        )
-                    except Exception:
-                        pass
-                raise e_gemini
+        return await cls._call_gemini(
+            prompt_data["system_instruction"], prompt_data["user_prompt"]
+        )
