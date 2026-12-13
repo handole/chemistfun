@@ -7,6 +7,12 @@ from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import AsyncSessionLocal
+from app.modules.assessment.models import (
+    EvaluationMetric,
+    Question,
+    QuestionType,
+    Quiz,
+)
 from app.modules.classes.models import GradeLevel
 from app.modules.content.models import (
     Material,
@@ -177,6 +183,72 @@ def _customize_html_for_material(base_html: str, title: str) -> str:
     )
 
 
+DEFAULT_LKS_QUIZ_TITLE = "LKS Digital Stoikiometri Fase F"
+
+DEFAULT_LKS_QUESTIONS = [
+    {
+        "metric": "Hukum Dasar (Proust)",
+        "question_text": "[LKS Kegiatan 1] Pada perbandingan massa tetap Fe : S = 7 : 4, jika kamu mereaksikan 14 g Fe dan 10 g S di Virtual Lab, berapakah massa FeS yang terbentuk dan massa S yang tersisa?",
+        "options": [
+            {"id": "A", "text": "24 g FeS, sisa 0 g S"},
+            {"id": "B", "text": "22 g FeS, sisa 2 g S"},
+            {"id": "C", "text": "22 g FeS, sisa 2 g Fe"},
+            {"id": "D", "text": "18 g FeS, sisa 6 g S"},
+        ],
+        "correct_answer": "B",
+        "weight_score": 20,
+    },
+    {
+        "metric": "Volume Molar STP & Gas Ideal",
+        "question_text": "[LKS Kegiatan 2] Atur n = 0,5 mol pada Virtual Lab Gas. Berapakah volume gas pada kondisi STP (0°C, 1 atm) dan pada kondisi 27°C (300 K), 2 atm?",
+        "options": [
+            {"id": "A", "text": "STP = 11,2 L; Non-STP = 6,15 L"},
+            {"id": "B", "text": "STP = 22,4 L; Non-STP = 12,30 L"},
+            {"id": "C", "text": "STP = 11,2 L; Non-STP = 12,30 L"},
+            {"id": "D", "text": "STP = 5,6 L; Non-STP = 3,075 L"},
+        ],
+        "correct_answer": "A",
+        "weight_score": 20,
+    },
+    {
+        "metric": "Kadar Zat & Kadar Unsur",
+        "question_text": "[LKS Kegiatan 3] Uji di Virtual Lab Kadar Zat: (a) 20 g NaCl + 80 g air menghasilkan % massa berapa, dan (b) berapa % unsur N dalam Urea CO(NH₂)₂ (Mr = 60, Ar N = 14)?",
+        "options": [
+            {"id": "A", "text": "25% NaCl; 23,3% N"},
+            {"id": "B", "text": "20% NaCl; 28,0% N"},
+            {"id": "C", "text": "20% NaCl; 46,7% N"},
+            {"id": "D", "text": "80% NaCl; 46,7% N"},
+        ],
+        "correct_answer": "C",
+        "weight_score": 20,
+    },
+    {
+        "metric": "Senyawa Hidrat & Pereaksi Pembatas",
+        "question_text": "[LKS Kegiatan 4a] Pemanasan 24,95 g CuSO₄·xH₂O di Virtual Lab menyisakan 15,95 g CuSO₄ anhidrat (Mr CuSO₄ = 159,5; Mr H₂O = 18). Berapakah nilai x (jumlah air kristal)?",
+        "options": [
+            {"id": "A", "text": "x = 2"},
+            {"id": "B", "text": "x = 3"},
+            {"id": "C", "text": "x = 5"},
+            {"id": "D", "text": "x = 7"},
+        ],
+        "correct_answer": "C",
+        "weight_score": 20,
+    },
+    {
+        "metric": "Senyawa Hidrat & Pereaksi Pembatas",
+        "question_text": "[LKS Kegiatan 4b] Pada reaksi 2H₂ + O₂ → 2H₂O dengan 4 mol H₂ dan 3 mol O₂ di Virtual Lab, berapakah sisa H₂, sisa O₂, dan produk H₂O yang terbentuk?",
+        "options": [
+            {"id": "A", "text": "Sisa H₂ = 0 mol; Sisa O₂ = 1 mol; Produk H₂O = 4 mol"},
+            {"id": "B", "text": "Sisa H₂ = 1 mol; Sisa O₂ = 0 mol; Produk H₂O = 3 mol"},
+            {"id": "C", "text": "Sisa H₂ = 0 mol; Sisa O₂ = 0 mol; Produk H₂O = 6 mol"},
+            {"id": "D", "text": "Sisa H₂ = 2 mol; Sisa O₂ = 1 mol; Produk H₂O = 2 mol"},
+        ],
+        "correct_answer": "A",
+        "weight_score": 20,
+    },
+]
+
+
 async def seed_stoikiolab_defaults(db: AsyncSession) -> None:
     """Ensure virtual_labs.html column exists and populate virtual_labs + worksheets."""
     await db.execute(text("ALTER TABLE virtual_labs ADD COLUMN IF NOT EXISTS html TEXT"))
@@ -267,6 +339,57 @@ async def seed_stoikiolab_defaults(db: AsyncSession) -> None:
                     fields_schema=item["fields_schema"],
                     order_index=item["order_index"],
                     is_published=True,
+                )
+            )
+
+    await db.commit()
+
+    # Seed LKS Digital into quizzes, evaluation_metrics, and questions (1-to-1 with module)
+    quiz_res = await db.execute(select(Quiz).where(Quiz.module_id == module.id))
+    quiz = quiz_res.scalar_one_or_none()
+    if not quiz:
+        quiz = Quiz(
+            module_id=module.id,
+            title=DEFAULT_LKS_QUIZ_TITLE,
+            time_limit_minutes=30,
+            is_active=True,
+        )
+        db.add(quiz)
+        await db.flush()
+
+    existing_metrics = {
+        m.metric_name: m
+        for m in (
+            await db.execute(select(EvaluationMetric).where(EvaluationMetric.module_id == module.id))
+        )
+        .scalars()
+        .all()
+    }
+    for q_item in DEFAULT_LKS_QUESTIONS:
+        m_name = q_item["metric"]
+        if m_name not in existing_metrics:
+            metric = EvaluationMetric(module_id=module.id, metric_name=m_name)
+            db.add(metric)
+            await db.flush()
+            existing_metrics[m_name] = metric
+
+    existing_q_texts = {
+        q.question_text
+        for q in (await db.execute(select(Question).where(Question.quiz_id == quiz.id)))
+        .scalars()
+        .all()
+    }
+    for q_item in DEFAULT_LKS_QUESTIONS:
+        if q_item["question_text"] not in existing_q_texts:
+            db.add(
+                Question(
+                    quiz_id=quiz.id,
+                    metric_id=existing_metrics[q_item["metric"]].id,
+                    question_text=q_item["question_text"],
+                    question_type=QuestionType.MULTIPLE_CHOICE,
+                    options=q_item["options"],
+                    correct_answer=q_item["correct_answer"],
+                    weight_score=q_item["weight_score"],
                 )
             )
 
