@@ -18,6 +18,29 @@ export default defineConfig({
       // Tailscale Funnel expose port 443 (HTTPS), bukan :5173
       // Browser harus konek WebSocket HMR ke port 443, bukan 5173
       clientPort: 443,
+      // Hindari error overlay terkirim ke browser pengguna jika ada request error dari luar
+      overlay: false,
+    },
+    fs: {
+      strict: true,
+      deny: [
+        '.env',
+        '.env.*',
+        '*.{crt,pem}',
+        'Dockerfile',
+        'Dockerfile.*',
+        'docker-compose*',
+        'package.json',
+        'package-lock.json',
+        'vite.config.*',
+        'vitest.config.*',
+        'postcss.config.*',
+        'tailwind.config.*',
+        'README*',
+        '.git/**',
+        '.gitignore',
+        '.dockerignore',
+      ],
     },
     proxy: {
       '/api': {

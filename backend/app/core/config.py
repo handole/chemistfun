@@ -61,14 +61,7 @@ CORS_ORIGIN_REGEX: str = (
 # ponytail: empty invite code disables teacher self-registration until configured in env
 TEACHER_INVITE_CODE: str = os.getenv("TEACHER_INVITE_CODE", "")
 
-# AI Service Settings (All purely read from .env)
-AI_PROVIDER: str = os.getenv("AI_PROVIDER", "").lower()
-
-# Option 1: 9router (OpenAI-compatible)
-NINE_ROUTER_API_KEY: str = os.getenv("NINE_ROUTER_API_KEY", os.getenv("OPENAI_API_KEY", ""))
-NINE_ROUTER_BASE_URL: str = os.getenv("NINE_ROUTER_BASE_URL", os.getenv("OPENAI_BASE_URL", "")).rstrip("/")
-NINE_ROUTER_MODEL: str = os.getenv("NINE_ROUTER_MODEL", os.getenv("OPENAI_MODEL", ""))
-
-# Option 2: Google Gemini Direct API
+# AI Service Settings (Google Gemini Direct API)
 GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
-GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "")
+GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "gemini-4-hydrogen")
+GEMINI_FALLBACK_MODEL: str = os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.5-flash-lite")

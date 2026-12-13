@@ -94,4 +94,4 @@ npm run build
 - **CORS Config**: Supports Tailscale Funnel (`*.ts.net`) and Tailscale IP (`100.x.y.z`) via regex in `app/core/config.py`.
 - **Teacher Registration**: Requires setting `TEACHER_INVITE_CODE` in `.env` matching input code. Student registration does not require invite code.
 - **Chemistry Math Rendering**: Frontend uses KaTeX (`frontend/src/utils/mathjax.js` & `formula.js`) for rendering formulas and TeX expressions.
-- **AI Services**: Switchable via `AI_PROVIDER` (`9router` or `gemini`). 9router uses OpenAI-compatible format with endpoint configured in `.env`.
+- **AI Services**: Uses Google Gemini Direct API configured via `GEMINI_API_KEY` and `GEMINI_MODEL` in `.env`.
