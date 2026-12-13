@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted, onUnmounted, watch } from 'vue'
 import AppHeader from '@/components/layout/AppHeader.vue'
 import AppSidebar from '@/components/layout/AppSidebar.vue'
 import TeacherDashboard from '@/views/teacher/TeacherDashboard.vue'
@@ -17,7 +17,51 @@ import { MessageSquare, X, RefreshCw, Send } from 'lucide-vue-next'
 import { api } from '@/api/client'
 import { renderFormula } from '@/utils/formula'
 
-const currentTab = ref('dashboard')
+const TAB_TO_PATH = {
+  dashboard: '/dashboard',
+  classes: '/classes',
+  content: '/content',
+  journals: '/journals',
+  labs: '/virtual-labs',
+  assessment: '/assessment',
+  analytics: '/assessment',
+  settings: '/settings',
+}
+
+const PATH_TO_TAB = {
+  '/': 'dashboard',
+  '/dashboard': 'dashboard',
+  '/classes': 'classes',
+  '/content': 'content',
+  '/journals': 'journals',
+  '/virtual-labs': 'labs',
+  '/labs': 'labs',
+  '/assessment': 'assessment',
+  '/analytics': 'assessment',
+  '/settings': 'settings',
+}
+
+const resolveTabFromPath = (pathname) => {
+  const clean = (pathname || '/').replace(/\/+$/, '') || '/'
+  return PATH_TO_TAB[clean] || 'dashboard'
+}
+
+const currentTab = ref(
+  typeof window !== 'undefined' ? resolveTabFromPath(window.location.pathname) : 'dashboard'
+)
+
+watch(currentTab, (newTab) => {
+  if (typeof window === 'undefined') return
+  const targetPath = TAB_TO_PATH[newTab] || '/dashboard'
+  if (window.location.pathname !== targetPath) {
+    window.history.pushState({}, '', targetPath)
+  }
+})
+
+const handlePopState = () => {
+  if (typeof window === 'undefined') return
+  currentTab.value = resolveTabFromPath(window.location.pathname)
+}
 const backendOnline = ref(true)
 const showAuthModal = ref(false)
 const showKimi = ref(false)
@@ -130,10 +174,12 @@ const handleDrawerKeydown = (event) => {
 onMounted(() => {
   checkStatusAndUser()
   window.addEventListener('keydown', handleDrawerKeydown)
+  window.addEventListener('popstate', handlePopState)
 })
 
 onUnmounted(() => {
   window.removeEventListener('keydown', handleDrawerKeydown)
+  window.removeEventListener('popstate', handlePopState)
 })
 </script>
 

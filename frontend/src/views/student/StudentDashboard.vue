@@ -304,7 +304,7 @@ const openVirtualLab = async (mat = null) => {
     selectedMaterial.value = mat
     try {
       const lab = await api.content.getLab(mat.uuid)
-      if (lab && lab.config_data && Object.keys(lab.config_data).length > 0) {
+      if (lab && lab.config_data && Object.keys(lab.config_data).length > 0 && lab.config_data.lab_type !== 'stoikiolab_mr') {
         customLabConfig.value = lab
         labMode.value = 'custom'
       } else {

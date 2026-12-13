@@ -1,0 +1,1288 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>StoikioLab 3D/MR — Virtual Lab Kimia Multi-Representasi (Stoikiometri Fase F)</title>
+  <style>
+    /* =========================================================================
+       1. DESIGN TOKENS — MODERN LAB THEME (NAVY - TEAL - WHITE, 100% OFFLINE)
+       ========================================================================= */
+    :root {
+      --navy-900: #0b192c;
+      --navy-800: #13294b;
+      --navy-700: #1e3a5f;
+      --teal-600: #0d9488;
+      --teal-500: #14b8a6;
+      --teal-100: #ccfbf1;
+      --teal-50:  #f0fdfa;
+      --sky-600:  #0284c7;
+      --sky-50:   #f0f9ff;
+      --amber-600:#d97706;
+      --amber-50: #fffbeb;
+      --rose-600: #e11d48;
+      --rose-50:  #fff1f2;
+      --emerald-600:#059669;
+      --emerald-50:#ecfdf5;
+      --bg-page:  #f1f5f9;
+      --bg-card:  #ffffff;
+      --bg-subtle:#f8fafc;
+      --text-main:#0f172a;
+      --text-muted:#475569;
+      --text-light:#64748b;
+      --border:   #e2e8f0;
+      --border-strong:#cbd5e1;
+      --radius-md:12px;
+      --radius-lg:16px;
+      --shadow-sm:0 1px 3px rgba(11,25,44,0.07), 0 1px 2px rgba(11,25,44,0.04);
+      --shadow-md:0 6px 18px rgba(11,25,44,0.10);
+      --font-sans:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg-page);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+    body { padding-bottom: 24px; }
+
+    sub, sup { font-size: 0.72em; line-height: 0; position: relative; vertical-align: baseline; }
+    sup { top: -0.45em; }
+    sub { bottom: -0.22em; }
+    button, input, select, textarea { font-family: inherit; }
+    button { cursor: pointer; border: none; background: none; }
+
+    /* =========================================================================
+       2. APP BAR & NAVIGATION (ANDROID MOBILE BOTTOM + DESKTOP TOP)
+       ========================================================================= */
+    .app-header {
+      position: sticky; top: 0; z-index: 40;
+      background: linear-gradient(135deg, var(--navy-900) 0%, var(--navy-800) 58%, #0f4c5c 100%);
+      color: #fff;
+      box-shadow: 0 3px 12px rgba(11, 25, 44, 0.22);
+    }
+    .header-inner {
+      max-width: 1320px; margin: 0 auto;
+      padding: 10px 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 40px; height: 40px; border-radius: 12px;
+      background: rgba(20, 184, 166, 0.18);
+      border: 1px solid rgba(94, 234, 212, 0.35);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .brand-title { font-size: 16px; font-weight: 800; margin: 0; letter-spacing: -0.01em; }
+    .brand-sub { font-size: 11px; color: #99f6e4; margin: 0; font-weight: 500; }
+
+    .nav-desktop {
+      display: none; align-items: center; gap: 4px;
+      background: rgba(255,255,255,0.09);
+      padding: 4px; border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.14);
+    }
+    @media (min-width: 840px) { .nav-desktop { display: flex; } }
+    .nav-btn-desktop {
+      padding: 7px 13px; border-radius: 9px;
+      font-size: 13px; font-weight: 600; color: #cbd5e1;
+      transition: all 0.15s ease;
+    }
+    .nav-btn-desktop:hover { background: rgba(255,255,255,0.12); color: #fff; }
+    .nav-btn-desktop.active { background: var(--teal-500); color: #042f2e; font-weight: 800; box-shadow: 0 2px 6px rgba(0,0,0,0.2); }
+
+    .offline-pill {
+      display: none; align-items: center; gap: 6px;
+      background: rgba(20, 184, 166, 0.18);
+      border: 1px solid rgba(94, 234, 212, 0.38);
+      color: #ccfbf1; padding: 4px 10px; border-radius: 999px;
+      font-size: 11px; font-weight: 700;
+    }
+    @media (min-width: 600px) { .offline-pill { display: inline-flex; } }
+    .offline-dot { width: 7px; height: 7px; border-radius: 50%; background: #2dd4bf; }
+
+    /* Mobile Bottom Nav */
+    .nav-mobile {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 40;
+      background: #fff; border-top: 1px solid var(--border);
+      box-shadow: 0 -4px 14px rgba(11,25,44,0.08);
+      padding: 6px 4px 8px 4px;
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px;
+    }
+    .nav-btn-mobile {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 5px 2px; border-radius: 10px;
+      font-size: 10px; font-weight: 700; color: var(--text-light);
+    }
+    .nav-btn-mobile .ico { font-size: 18px; line-height: 1.1; margin-bottom: 2px; }
+    .nav-btn-mobile.active { color: var(--teal-600); background: var(--teal-50); }
+
+    .container { max-width: 1320px; margin: 0 auto; padding: 14px 12px; }
+    @media (min-width: 640px) { .container { padding: 20px; } }
+    .tab-panel { display: none; animation: fadeIn 0.2s ease-out; }
+    .tab-panel.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* =========================================================================
+       3. CARDS, GRIDS, BUTTONS, BADGES
+       ========================================================================= */
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); box-shadow: var(--shadow-sm);
+    }
+    .card-pad { padding: 16px; }
+    .stack { display: flex; flex-direction: column; gap: 14px; }
+    .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .between { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    @media (min-width: 640px) {
+      .grid-2 { grid-template-columns: repeat(2, 1fr); }
+      .grid-4 { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (min-width: 1060px) {
+      .grid-3 { grid-template-columns: repeat(3, 1fr); }
+      .grid-4 { grid-template-columns: repeat(4, 1fr); }
+    }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 9px 15px; border-radius: 10px; font-size: 13px; font-weight: 700;
+      transition: all 0.15s ease;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.48; cursor: not-allowed; }
+    .btn-teal { background: var(--teal-600); color: #fff; box-shadow: 0 2px 6px rgba(13,148,136,0.28); }
+    .btn-teal:hover:not(:disabled) { background: #0f766e; }
+    .btn-navy { background: var(--navy-800); color: #fff; }
+    .btn-navy:hover:not(:disabled) { background: var(--navy-900); }
+    .btn-white { background: #fff; color: var(--navy-900); box-shadow: 0 2px 6px rgba(0,0,0,0.14); }
+    .btn-white:hover { background: var(--teal-50); }
+    .btn-ghost-white { background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.28); }
+    .btn-ghost-white:hover { background: rgba(255,255,255,0.22); }
+    .btn-amber { background: #f59e0b; color: #fff; }
+    .btn-amber:hover { background: #d97706; }
+    .btn-slate { background: #e2e8f0; color: #1e293b; }
+    .btn-slate:hover { background: #cbd5e1; }
+    .btn-outline { background: #fff; color: #334155; border: 1px solid var(--border-strong); }
+    .btn-outline:hover { background: #f8fafc; }
+    .btn-sm { padding: 7px 11px; font-size: 12px; border-radius: 9px; }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;
+    }
+    .badge-teal { background: var(--teal-100); color: #115e59; }
+    .badge-navy { background: #e2e8f0; color: var(--navy-800); }
+    .badge-sky { background: #e0f2fe; color: #075985; }
+    .badge-amber { background: #fef3c7; color: #92400e; }
+    .badge-emerald { background: #d1fae5; color: #065f46; }
+    .badge-rose { background: #ffe4e6; color: #9f1239; }
+    .mono { font-family: var(--font-mono); }
+
+    /* Hero */
+    .hero {
+      background: linear-gradient(135deg, var(--navy-900) 0%, var(--navy-700) 55%, var(--teal-600) 100%);
+      color: #fff; border-radius: 20px; padding: 24px 20px; box-shadow: var(--shadow-md);
+    }
+    @media (min-width: 640px) { .hero { padding: 28px 30px; } }
+    .hero h2 { margin: 8px 0 6px 0; font-size: 21px; font-weight: 800; line-height: 1.25; }
+    @media (min-width: 640px) { .hero h2 { font-size: 27px; } }
+    .hero p { margin: 0; color: #e2e8f0; font-size: 13.5px; max-width: 760px; }
+
+    /* Module Cards on Home */
+    .mod-card {
+      background: #fff; border: 1px solid var(--border); border-radius: 16px;
+      padding: 16px; cursor: pointer; transition: all 0.18s ease;
+      display: flex; flex-direction: column; justify-content: space-between;
+      box-shadow: var(--shadow-sm);
+    }
+    .mod-card:hover { border-color: var(--teal-600); transform: translateY(-2px); box-shadow: var(--shadow-md); }
+    .mod-ico {
+      width: 42px; height: 42px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; margin-bottom: 10px;
+    }
+    .mod-card h4 { margin: 4px 0 6px 0; font-size: 15px; font-weight: 800; color: var(--navy-900); }
+    .mod-card p { margin: 0; font-size: 12px; color: var(--text-muted); }
+    .mod-foot {
+      margin-top: 12px; padding-top: 10px; border-top: 1px solid #f1f5f9;
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 11.5px; font-weight: 700; color: var(--teal-600);
+    }
+
+    /* =========================================================================
+       4. VIRTUAL LAB 2-TIER SELECTOR & 3-PANEL LAYOUT
+       ========================================================================= */
+    .tier1-bar {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+    }
+    @media (min-width: 720px) { .tier1-bar { grid-template-columns: repeat(4, 1fr); } }
+    .mod-pill {
+      padding: 10px 12px; border-radius: 12px; text-align: left;
+      border: 1.5px solid var(--border); background: var(--bg-subtle);
+      color: var(--text-muted); transition: all 0.15s ease;
+    }
+    .mod-pill:hover { border-color: var(--teal-500); background: var(--teal-50); }
+    .mod-pill.active {
+      background: var(--navy-800); border-color: var(--navy-800); color: #fff;
+      box-shadow: 0 3px 10px rgba(19, 41, 75, 0.22);
+    }
+    .mod-pill .mp-kicker { font-size: 10px; font-weight: 700; text-transform: uppercase; opacity: 0.78; display: block; }
+    .mod-pill .mp-title { font-size: 12.5px; font-weight: 800; display: block; margin-top: 2px; }
+
+    .tier2-bar { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 10px; border-top: 1px solid var(--border); }
+    .scen-pill {
+      padding: 7px 12px; border-radius: 9px; font-size: 12px; font-weight: 700;
+      border: 1px solid var(--border-strong); background: #fff; color: var(--navy-800);
+      transition: all 0.15s ease;
+    }
+    .scen-pill:hover { background: var(--teal-50); border-color: var(--teal-500); }
+    .scen-pill.active { background: var(--teal-600); border-color: var(--teal-600); color: #fff; }
+
+    .status-bar {
+      padding: 10px 14px; border-radius: 12px; font-size: 12.5px; font-weight: 600;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      border: 1px solid #99f6e4; background: var(--teal-50); color: #115e59;
+    }
+    .status-bar.running { border-color: #fde68a; background: var(--amber-50); color: #92400e; }
+    .status-bar.done { border-color: #a7f3d0; background: var(--emerald-50); color: #065f46; }
+    .status-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--teal-600); flex-shrink: 0; }
+    .status-bar.running .status-dot { background: #f59e0b; animation: pulse 1.1s infinite; }
+    .status-bar.done .status-dot { background: #10b981; }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+    .panel-head {
+      padding: 10px 14px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      font-weight: 800; font-size: 13px; border-radius: 16px 16px 0 0;
+    }
+    .panel-head.macro { background: #e0f2fe; color: #0c4a6e; }
+    .panel-head.submicro { background: #e2e8f0; color: var(--navy-900); }
+    .panel-head.symbolic { background: var(--teal-100); color: #115e59; }
+    .panel-body { padding: 14px; }
+
+    .macro-stage {
+      background: var(--bg-subtle); border: 1px solid var(--border);
+      border-radius: 12px; padding: 8px; display: flex; justify-content: center;
+    }
+    .canvas-wrap { position: relative; width: 100%; }
+    #submicroCanvas {
+      display: block; width: 100%; height: 265px; border-radius: 12px;
+      background: radial-gradient(circle at center, #1e293b 0%, #0b192c 100%);
+    }
+    .canvas-tag {
+      position: absolute; top: 8px; left: 8px;
+      background: rgba(11, 25, 44, 0.8); color: #ccfbf1;
+      font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 6px;
+      border: 1px solid rgba(45, 212, 191, 0.3);
+    }
+
+    .ctrl-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 6px; margin-top: 10px; }
+
+    input[type="range"] {
+      -webkit-appearance: none; appearance: none;
+      width: 100%; height: 7px; border-radius: 999px; background: #cbd5e1; outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none;
+      width: 20px; height: 20px; border-radius: 50%;
+      background: var(--teal-600); border: 3px solid #fff;
+      box-shadow: 0 2px 6px rgba(13,148,136,0.45); cursor: pointer;
+    }
+    .eq-box {
+      background: var(--navy-900); color: #fff; border-radius: 11px;
+      padding: 10px 10px; text-align: center; font-weight: 700; font-size: 13.5px;
+    }
+    .ctrl-box {
+      background: var(--bg-subtle); border: 1px solid var(--border);
+      border-radius: 12px; padding: 11px;
+    }
+    .num-input {
+      width: 68px; text-align: right; font-family: var(--font-mono); font-weight: 700;
+      font-size: 12px; padding: 4px 6px; border: 1px solid var(--border-strong);
+      border-radius: 6px; background: #fff; color: var(--navy-900);
+    }
+    .seg-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .seg-btn {
+      padding: 5px 10px; border-radius: 8px; font-size: 11.5px; font-weight: 700;
+      border: 1px solid var(--border-strong); background: #fff; color: var(--navy-800);
+    }
+    .seg-btn.active { background: var(--navy-800); border-color: var(--navy-800); color: #fff; }
+
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { padding: 7px 6px; text-align: center; border-bottom: 1px solid var(--border); }
+    thead th { background: #f1f5f9; color: var(--navy-900); font-weight: 700; }
+    tbody tr:last-child td { border-bottom: none; }
+
+    .bar-track { width: 100%; height: 9px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.15s ease; }
+
+    .cpk-chip {
+      display: inline-flex; align-items: center; gap: 5px;
+      background: var(--bg-subtle); border: 1px solid var(--border);
+      padding: 3px 8px; border-radius: 7px; font-size: 11px; font-weight: 600; color: #334155;
+    }
+    .cpk-dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+
+    /* =========================================================================
+       5. QUIZ (19 SOAL) & LKS STYLES
+       ========================================================================= */
+    .quiz-grid-nums { display: grid; grid-template-columns: repeat(auto-fill, minmax(36px, 1fr)); gap: 6px; }
+    .q-num-btn {
+      height: 36px; border-radius: 9px; font-size: 12px; font-weight: 700;
+      border: 1px solid var(--border-strong); background: #fff; color: #334155;
+    }
+    .q-num-btn.current { border: 2px solid var(--teal-600); background: var(--teal-50); color: #115e59; }
+    .q-num-btn.correct { background: #10b981; border-color: #059669; color: #fff; }
+    .q-num-btn.wrong { background: #f43f5e; border-color: #e11d48; color: #fff; }
+    .q-num-btn.hidden-filter { opacity: 0.28; pointer-events: none; }
+
+    .opt-label {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 11px 13px; border-radius: 11px;
+      border: 1.5px solid var(--border); background: #fff; cursor: pointer;
+      font-size: 13.5px; transition: all 0.15s ease;
+    }
+    .opt-label:hover { background: #f8fafc; border-color: var(--teal-500); }
+    .opt-label.selected { border-color: var(--teal-600); background: var(--teal-50); }
+    .opt-label.is-correct { border-color: #10b981; background: var(--emerald-50); color: #065f46; font-weight: 600; }
+    .opt-label.is-wrong { border-color: #f43f5e; background: var(--rose-50); color: #9f1239; }
+
+    .fb-box { border-radius: 12px; padding: 13px 15px; font-size: 13px; line-height: 1.55; border: 1px solid var(--border); }
+    .fb-box.ok { background: var(--emerald-50); border-color: #6ee7b7; color: #064e3b; }
+    .fb-box.err { background: var(--rose-50); border-color: #fda4af; color: #881337; }
+
+    /* Toast */
+    .toast {
+      position: fixed; top: 66px; right: 16px; z-index: 60;
+      background: var(--navy-900); color: #fff; padding: 10px 14px; border-radius: 12px;
+      font-size: 12.5px; font-weight: 600; box-shadow: 0 8px 20px rgba(0,0,0,0.28);
+      display: none; align-items: center; gap: 8px; max-width: 340px;
+      border: 1px solid rgba(45,212,191,0.35);
+    }
+    .toast.show { display: flex; animation: fadeIn 0.18s ease-out; }
+  </style>
+</head>
+<body>
+
+  <div id="toast" class="toast"><span id="toastIco">✅</span><span id="toastMsg"></span></div>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="container">
+
+    <!-- =========================================================
+         VIRTUAL LAB (4 MODUL, 12 SKENARIO, 3 PANEL REAL-TIME)
+         ========================================================= -->
+    <section id="tab-lab" class="tab-panel active stack">
+      <!-- Pemilih 2 Tingkat -->
+      <div class="card card-pad stack" style="gap:10px;">
+        <div class="tier1-bar" id="tier1Bar">
+          <button class="mod-pill active" data-mod="1" onclick="selectModule(1)">
+            <span class="mp-kicker">Modul 1 (4 Skenario)</span>
+            <span class="mp-title">⚖️ Hukum Dasar Kimia</span>
+          </button>
+          <button class="mod-pill" data-mod="2" onclick="selectModule(2)">
+            <span class="mp-kicker">Modul 2 (3 Skenario)</span>
+            <span class="mp-title">⚛️ Konsep Mol &amp; Gas/Larutan</span>
+          </button>
+          <button class="mod-pill" data-mod="3" onclick="selectModule(3)">
+            <span class="mp-kicker">Modul 3 (2 Skenario)</span>
+            <span class="mp-title">💧 Kadar Zat</span>
+          </button>
+          <button class="mod-pill" data-mod="4" onclick="selectModule(4)">
+            <span class="mp-kicker">Modul 4 (3 Skenario)</span>
+            <span class="mp-title">🔥 Rumus, Hidrat &amp; Reaksi</span>
+          </button>
+        </div>
+        <div class="tier2-bar" id="tier2Bar"></div>
+      </div>
+
+      <!-- Status Bar -->
+      <div id="statusBar" class="status-bar">
+        <div class="row" style="gap:8px;">
+          <span class="status-dot"></span>
+          <span id="statusText">Siap Bereaksi — Atur variabel lalu tekan "Mulai Simulasi".</span>
+        </div>
+        <span id="progressPct" class="mono badge badge-teal">0%</span>
+      </div>
+
+      <!-- 3 PANEL TERSINKRONISASI -->
+      <div class="grid-3" style="align-items:start;">
+        <!-- PANEL 1: MAKROSKOPIK -->
+        <div class="card">
+          <div class="panel-head macro">
+            <span>🔬 Panel 1: Makroskopik</span>
+            <span id="macroTag" class="badge badge-sky">Meja Lab</span>
+          </div>
+          <div class="panel-body stack" style="gap:10px;">
+            <div class="macro-stage" id="macroSvgWrap"></div>
+            <div id="macroMetrics" class="ctrl-box stack" style="gap:6px;font-size:12px;"></div>
+          </div>
+        </div>
+
+        <!-- PANEL 2: SUBMIKROSKOPIK -->
+        <div class="card">
+          <div class="panel-head submicro">
+            <span>⚛️ Panel 2: Submikroskopik</span>
+            <span id="submicroScale" class="badge badge-navy">Partikel CPK</span>
+          </div>
+          <div class="panel-body">
+            <div class="canvas-wrap">
+              <canvas id="submicroCanvas"></canvas>
+              <div id="canvasTag" class="canvas-tag">Zoom: 1.0x • Speed: 1.0x</div>
+            </div>
+            <div class="ctrl-grid">
+              <button class="btn btn-teal btn-sm" onclick="startSim()">▶ Mulai</button>
+              <button id="btnPause" class="btn btn-amber btn-sm" onclick="togglePause()">⏸ Jeda</button>
+              <button class="btn btn-slate btn-sm" onclick="resetSim()">↺ Reset</button>
+              <button id="btnSlow" class="btn btn-outline btn-sm" onclick="toggleSlowMo()">🐢 1x</button>
+            </div>
+            <div class="between" style="margin-top:8px;">
+              <button id="btnZoom" class="btn btn-outline btn-sm" onclick="toggleZoom()">🔍 Zoom: 1.0x</button>
+              <span id="particleInfo" class="mono" style="font-size:11px;color:var(--text-light);">Partikel aktif</span>
+            </div>
+            <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
+              <div style="font-size:10.5px;font-weight:700;text-transform:uppercase;color:var(--text-light);margin-bottom:6px;">Kode Warna CPK Skenario Ini</div>
+              <div id="cpkLegend" class="row" style="gap:5px;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PANEL 3: SIMBOLIK -->
+        <div class="card">
+          <div class="panel-head symbolic">
+            <span>📐 Panel 3: Simbolik</span>
+            <span id="symTag" class="badge badge-teal">Rumus &amp; Data</span>
+          </div>
+          <div class="panel-body stack" style="gap:11px;">
+            <div id="symEq" class="eq-box"></div>
+            <div id="symControls" class="ctrl-box stack" style="gap:10px;"></div>
+            <div id="symTableWrap"></div>
+            <div id="symChartWrap" class="ctrl-box"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== VANILLA JAVASCRIPT ENGINE ==================== -->
+  <script>
+    // =========================================================================
+    // 1. TAB NAVIGATION & TOAST
+    // =========================================================================
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      const el = document.getElementById('tab-' + tabId);
+      if (el) el.classList.add('active');
+      document.querySelectorAll('.nav-btn-desktop, .nav-btn-mobile').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
+      if (tabId === 'lab') setTimeout(resizeCanvas, 40);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    function showToast(msg, ico = '✅') {
+      const t = document.getElementById('toast');
+      document.getElementById('toastIco').textContent = ico;
+      document.getElementById('toastMsg').textContent = msg;
+      t.classList.add('show');
+      clearTimeout(window._tt);
+      window._tt = setTimeout(() => t.classList.remove('show'), 2800);
+    }
+    function openModule(modId) { switchTab('lab'); selectModule(modId); }
+    function jumpToScenario(modId, scenId) { switchTab('lab'); selectModule(modId, scenId); }
+
+    // =========================================================================
+    // 2. 4 MODULES & 12 SCENARIOS CONFIGURATION
+    // =========================================================================
+    const MODULES = {
+      1: [
+        { id: 'lavoisier', label: '1. Lavoisier (PbI₂)' },
+        { id: 'proust',    label: '2. Proust (Fe + S)' },
+        { id: 'dalton',    label: '3. Dalton (CO vs CO₂)' },
+        { id: 'gaylussac', label: '4. Gay-Lussac & Avogadro' }
+      ],
+      2: [
+        { id: 'mol',       label: '5. Ar, Mr & Konsep Mol' },
+        { id: 'gas',       label: '6. Volume STP & Non-STP' },
+        { id: 'molaritas', label: '7. Molaritas (CuSO₄)' }
+      ],
+      3: [
+        { id: 'kadar',       label: '8. % Massa, % Vol & ppm' },
+        { id: 'kadar_unsur', label: '9. Kadar Unsur Senyawa' }
+      ],
+      4: [
+        { id: 're_rm',    label: '10. Rumus Empiris & Molekul' },
+        { id: 'hidrat',   label: '11. Senyawa Hidrat' },
+        { id: 'pembatas', label: '12. Reaksi & Pereaksi Pembatas' }
+      ]
+    };
+
+    // Global Simulation State
+    let activeMod = 1;
+    let activeScen = 'lavoisier';
+    let simState = 'ready'; // ready | running | paused | done
+    let simProg = 0;        // 0..1
+    let slowMo = false;
+    let zoomLvl = 1;
+    let particles = [];
+
+    // Per-scenario interactive parameters
+    const P = {
+      lav_n1: 0.3, lav_n2: 0.6,
+      pr_fe: 14, pr_s: 10,
+      dal_c: 12,
+      gl_n2: 2,
+      mol_sub: 'H2O', mol_n: 1.0,
+      gas_n: 0.5, gas_T: 0, gas_P: 1.0,
+      m_n: 0.20, m_V: 0.50, m_V2: 1.00,
+      kad_mode: 'mass', kad_sol: 20, kad_tot: 100,
+      ku_sub: 'urea',
+      re_sub: 'glukosa',
+      hid_heat: 0, // 0..100%
+      pem_rxn: 'agcl', pem_n1: 0.02, pem_n2: 0.03
+    };
+
+    const MOL_SUBS = {
+      C:    { name: 'Karbon (C)', type: 'Atom', mr: 12, cpk: [{l:'C (Hitam)',c:'#1e293b',b:'#64748b'}] },
+      O2:   { name: 'Oksigen (O₂)', type: 'Molekul Diatomik', mr: 32, cpk: [{l:'O (Merah)',c:'#ef4444',b:'#991b1b'}] },
+      H2O:  { name: 'Air (H₂O)', type: 'Molekul', mr: 18, cpk: [{l:'O (Merah)',c:'#ef4444',b:'#991b1b'},{l:'H (Putih)',c:'#f8fafc',b:'#94a3b8'}] },
+      NaCl: { name: 'Natrium Klorida (NaCl)', type: 'Senyawa Ion', mr: 58.5, cpk: [{l:'Na⁺ (Ungu Muda)',c:'#c084fc',b:'#9333ea'},{l:'Cl⁻ (Hijau)',c:'#10b981',b:'#047857'}] }
+    };
+
+    const KU_SUBS = {
+      urea:    { name: 'Urea', form: 'CO(NH<sub>2</sub>)<sub>2</sub>', mr: 60, els: [{s:'C',n:1,ar:12,c:'#1e293b'},{s:'O',n:1,ar:16,c:'#ef4444'},{s:'N',n:2,ar:14,c:'#3b82f6'},{s:'H',n:4,ar:1,c:'#94a3b8'}] },
+      glukosa: { name: 'Glukosa', form: 'C<sub>6</sub>H<sub>12</sub>O<sub>6</sub>', mr: 180, els: [{s:'C',n:6,ar:12,c:'#1e293b'},{s:'H',n:12,ar:1,c:'#94a3b8'},{s:'O',n:6,ar:16,c:'#ef4444'}] },
+      air:     { name: 'Air', form: 'H<sub>2</sub>O', mr: 18, els: [{s:'H',n:2,ar:1,c:'#94a3b8'},{s:'O',n:1,ar:16,c:'#ef4444'}] },
+      caco3:   { name: 'Kalsium Karbonat', form: 'CaCO<sub>3</sub>', mr: 100, els: [{s:'Ca',n:1,ar:40,c:'#64748b'},{s:'C',n:1,ar:12,c:'#1e293b'},{s:'O',n:3,ar:16,c:'#ef4444'}] }
+    };
+
+    const RE_SUBS = {
+      glukosa: { name: 'Glukosa', re: 'CH<sub>2</sub>O', rm: 'C<sub>6</sub>H<sub>12</sub>O<sub>6</sub>', mrRe: 30, mrRm: 180, n: 6, pct: '40% C, 6,67% H, 53,33% O' },
+      butena:  { name: 'Butena',  re: 'CH<sub>2</sub>', rm: 'C<sub>4</sub>H<sub>8</sub>', mrRe: 14, mrRm: 56, n: 4, pct: '85,7% C, 14,3% H' },
+      benzena: { name: 'Benzena', re: 'CH', rm: 'C<sub>6</sub>H<sub>6</sub>', mrRe: 13, mrRm: 78, n: 6, pct: '92,3% C, 7,7% H' }
+    };
+
+    function selectModule(modId, specificScen = null) {
+      activeMod = modId;
+      document.querySelectorAll('#tier1Bar .mod-pill').forEach(b => b.classList.toggle('active', Number(b.dataset.mod) === modId));
+      const list = MODULES[modId];
+      document.getElementById('tier2Bar').innerHTML = list.map(s =>
+        `<button class="scen-pill" data-scen="${s.id}" onclick="selectScenario('${s.id}')">${s.label}</button>`
+      ).join('');
+      selectScenario(specificScen || list[0].id);
+    }
+
+    function selectScenario(scenId) {
+      activeScen = scenId;
+      document.querySelectorAll('#tier2Bar .scen-pill').forEach(b => b.classList.toggle('active', b.dataset.scen === scenId));
+      resetSim();
+    }
+
+    // =========================================================================
+    // 3. RENDER ALL 3 SYNCHRONIZED PANELS FOR ALL 12 SCENARIOS
+    // =========================================================================
+    function renderAllPanels() {
+      const f = simState === 'ready' ? 0 : simProg;
+      const macroWrap = document.getElementById('macroSvgWrap');
+      const macroMet  = document.getElementById('macroMetrics');
+      const symEq     = document.getElementById('symEq');
+      const symCtrl   = document.getElementById('symControls');
+      const symTbl    = document.getElementById('symTableWrap');
+      const symChart  = document.getElementById('symChartWrap');
+      const legendEl  = document.getElementById('cpkLegend');
+
+      const setLegend = arr => {
+        legendEl.innerHTML = arr.map(x => `<span class="cpk-chip"><span class="cpk-dot" style="background:${x.c};border:1.5px solid ${x.b||'#64748b'};"></span>${x.l}</span>`).join('');
+      };
+      const mkBars = bars => {
+        const mx = Math.max(...bars.map(b => b.v), 0.001);
+        return `<div style="font-size:11.5px;font-weight:700;margin-bottom:6px;">Visualisasi Grafik Batang</div><div class="stack" style="gap:6px;">` +
+          bars.map(b => `<div><div class="between" style="font-size:11px;margin-bottom:2px;"><span>${b.l}</span><strong class="mono">${b.txt}</strong></div><div class="bar-track"><div class="bar-fill" style="width:${Math.min(100,(b.v/mx)*100)}%;background:${b.c};"></div></div></div>`).join('') + `</div>`;
+      };
+
+      // --- SKENARIO 1: LAVOISIER ---
+      if (activeScen === 'lavoisier') {
+        const n1 = P.lav_n1, n2 = P.lav_n2;
+        const ext = Math.min(n1 / 1, n2 / 2);
+        const mTot = n1 * 331 + n2 * 166;
+        const mPbi2 = (ext * f * 461).toFixed(2);
+        document.getElementById('macroTag').textContent = 'Labu Tertutup & Neraca';
+        document.getElementById('submicroScale').textContent = '1 partikel = 0,1 mol';
+        macroWrap.innerHTML = `
+          <svg viewBox="0 0 260 210" style="width:100%;max-width:260px;">
+            <rect width="260" height="210" fill="#f8fafc" rx="10"/>
+            <polygon points="113,18 147,18 143,34 117,34" fill="#475569"/>
+            <path d="M115,34 L115,64 L72,130 Q68,139 78,139 L182,139 Q192,139 188,130 L145,64 L145,34 Z" fill="#fff" stroke="#64748b" stroke-width="3"/>
+            <path d="M88,105 L172,105 L185,130 Q188,136 180,136 L80,136 Q72,136 75,130 Z" fill="#e0f2fe" opacity="0.88"/>
+            <path d="M76,136 L184,136 L181,126 L79,126 Z" fill="#facc15" opacity="${(f*0.95).toFixed(2)}"/>
+            <rect x="52" y="142" width="156" height="7" rx="3" fill="#94a3b8"/>
+            <path d="M35,149 L225,149 L235,198 Q236,204 228,204 L32,204 Q24,204 25,198 Z" fill="#1e293b"/>
+            <rect x="64" y="159" width="132" height="31" rx="6" fill="#064e3b" stroke="#10b981" stroke-width="1.5"/>
+            <text x="130" y="180" text-anchor="middle" font-family="monospace" font-size="15" font-weight="700" fill="#34d399">${mTot.toFixed(2)} g</text>
+          </svg>`;
+        macroMet.innerHTML = `<div class="between"><span>Massa Awal (Reaktan):</span><strong class="mono">${mTot.toFixed(2)} g</strong></div><div class="between"><span>Massa Akhir (Produk+Sisa):</span><strong class="mono" style="color:var(--emerald-600);">${mTot.toFixed(2)} g</strong></div><div style="color:var(--text-muted);">Endapan kuning PbI<sub>2</sub> terbentuk: <strong>${mPbi2} g</strong>. Massa sistem tertutup tetap konstan!</div>`;
+        symEq.innerHTML = `Pb(NO<sub>3</sub>)<sub>2</sub>(aq) + 2KI(aq) → <span style="color:#fde047">PbI<sub>2</sub>(s)↓</span> + 2KNO<sub>3</sub>(aq)`;
+        symCtrl.innerHTML = `
+          <div><div class="between"><label>Mol Pb(NO<sub>3</sub>)<sub>2</sub></label><strong class="mono">${n1.toFixed(1)} mol</strong></div><input type="range" min="0.1" max="0.8" step="0.1" value="${n1}" oninput="P.lav_n1=parseFloat(this.value);resetSim();"/></div>
+          <div><div class="between"><label>Mol KI</label><strong class="mono">${n2.toFixed(1)} mol</strong></div><input type="range" min="0.2" max="1.4" step="0.1" value="${n2}" oninput="P.lav_n2=parseFloat(this.value);resetSim();"/></div>`;
+        symTbl.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Sistem</th><th>Σm Reaktan</th><th>Σm Produk + Sisa</th></tr></thead><tbody class="mono"><tr><td>Tertutup</td><td>${mTot.toFixed(2)} g</td><td style="color:var(--emerald-600);font-weight:800;">${mTot.toFixed(2)} g (Kekal)</td></tr></tbody></table></div>`;
+        symChart.innerHTML = mkBars([{l:'Massa Awal',v:mTot,txt:mTot.toFixed(1)+' g',c:'#0284c7'},{l:'Massa Akhir',v:mTot,txt:mTot.toFixed(1)+' g',c:'#10b981'}]);
+        setLegend([{l:'Pb²⁺',c:'#475569'},{l:'I⁻',c:'#9333ea'},{l:'PbI₂(s)',c:'#facc15',b:'#a16207'},{l:'K⁺',c:'#c084fc'}]);
+      }
+
+      // --- SKENARIO 2: PROUST ---
+      else if (activeScen === 'proust') {
+        const fe = P.pr_fe, s = P.pr_s;
+        const unit = Math.min(fe / 7, s / 4);
+        const feR = unit * 7 * f, sR = unit * 4 * f;
+        const fes = feR + sR, feSisa = fe - feR, sSisa = s - sR;
+        document.getElementById('macroTag').textContent = 'Cawan Pemanasan';
+        document.getElementById('submicroScale').textContent = 'Rasio Massa Fe:S = 7:4';
+        macroWrap.innerHTML = `
+          <svg viewBox="0 0 260 210" style="width:100%;max-width:260px;">
+            <rect width="260" height="210" fill="#f8fafc" rx="10"/>
+            <path d="M60,95 L200,95 L182,140 Q176,148 165,148 L95,148 Q84,148 78,140 Z" fill="#fff" stroke="#64748b" stroke-width="3"/>
+            <ellipse cx="130" cy="130" rx="44" ry="12" fill="${f>0.5?'#1e293b':'#94a3b8'}"/>
+            <circle cx="110" cy="128" r="8" fill="#c2410c" opacity="${(1-f*0.8).toFixed(2)}"/>
+            <circle cx="148" cy="128" r="8" fill="#facc15" opacity="${(1-f*0.8).toFixed(2)}"/>
+            <path d="M118,195 Q130,152 142,195 Z" fill="#f97316" opacity="${simState==='running'?0.9:0.25}"/>
+            <rect x="115" y="192" width="30" height="12" rx="3" fill="#334155"/>
+            <text x="130" y="34" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">Fe(s) + S(s) → FeS(s) [Hitam]</text>
+          </svg>`;
+        macroMet.innerHTML = `<div class="between"><span>Padatan Hitam FeS:</span><strong class="mono">${fes.toFixed(1)} g</strong></div><div class="between"><span>Sisa Fe / Sisa S:</span><strong class="mono">${feSisa.toFixed(1)} g Fe | ${sSisa.toFixed(1)} g S</strong></div>`;
+        symEq.innerHTML = `Fe(s) + S(s) → FeS(s) &nbsp;|&nbsp; <span style="color:#5eead4">m(Fe) : m(S) = 7 : 4</span>`;
+        symCtrl.innerHTML = `
+          <div><div class="between"><label>Massa Serbuk Fe</label><strong class="mono">${fe} g</strong></div><input type="range" min="7" max="28" step="1" value="${fe}" oninput="P.pr_fe=parseFloat(this.value);resetSim();"/></div>
+          <div><div class="between"><label>Massa Serbuk S</label><strong class="mono">${s} g</strong></div><input type="range" min="4" max="20" step="1" value="${s}" oninput="P.pr_s=parseFloat(this.value);resetSim();"/></div>`;
+        symTbl.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Zat</th><th>Awal (g)</th><th>Bereaksi</th><th>Sisa</th></tr></thead><tbody class="mono"><tr><td>Fe</td><td>${fe}</td><td>${feR.toFixed(1)}</td><td>${feSisa.toFixed(1)}</td></tr><tr><td>S</td><td>${s}</td><td>${sR.toFixed(1)}</td><td>${sSisa.toFixed(1)}</td></tr><tr><td><strong>FeS</strong></td><td>0</td><td colspan="2" style="color:var(--emerald-600);font-weight:800;">${fes.toFixed(1)} g</td></tr></tbody></table></div>`;
+        symChart.innerHTML = mkBars([{l:'FeS Terbentuk',v:fes,txt:fes.toFixed(1)+' g',c:'#1e293b'},{l:'Sisa Fe',v:feSisa,txt:feSisa.toFixed(1)+' g',c:'#c2410c'},{l:'Sisa S',v:sSisa,txt:sSisa.toFixed(1)+' g',c:'#eab308'}]);
+        setLegend([{l:'Fe (Oranye)',c:'#c2410c'},{l:'S (Kuning)',c:'#facc15',b:'#a16207'},{l:'FeS (Padatan)',c:'#1e293b'}]);
+      }
+
+      // --- SKENARIO 3: DALTON ---
+      else if (activeScen === 'dalton') {
+        const mC = P.dal_c;
+        const mO1 = (mC / 12) * 16, mO2 = (mC / 12) * 32;
+        document.getElementById('macroTag').textContent = '2 Reaktor Gas (CO vs CO₂)';
+        document.getElementById('submicroScale').textContent = '1C:1O vs 1C:2O';
+        macroWrap.innerHTML = `
+          <svg viewBox="0 0 260 210" style="width:100%;max-width:260px;">
+            <rect width="260" height="210" fill="#f8fafc" rx="10"/>
+            <rect x="18" y="38" width="104" height="120" rx="12" fill="#e0f2fe" stroke="#0284c7" stroke-width="2.5"/>
+            <text x="70" y="60" text-anchor="middle" font-size="12" font-weight="800" fill="#075985">Reaktor I: CO</text>
+            <text x="70" y="95" text-anchor="middle" font-size="11" fill="#334155">C = ${mC} g</text>
+            <text x="70" y="114" text-anchor="middle" font-size="11" font-weight="700" fill="#dc2626">O = ${mO1.toFixed(0)} g</text>
+            <text x="70" y="142" text-anchor="middle" font-size="11" font-weight="800" fill="#0f172a">Total: ${(mC+mO1).toFixed(0)} g</text>
+            <rect x="138" y="38" width="104" height="120" rx="12" fill="#ccfbf1" stroke="#0d9488" stroke-width="2.5"/>
+            <text x="190" y="60" text-anchor="middle" font-size="12" font-weight="800" fill="#115e59">Reaktor II: CO₂</text>
+            <text x="190" y="95" text-anchor="middle" font-size="11" fill="#334155">C = ${mC} g</text>
+            <text x="190" y="114" text-anchor="middle" font-size="11" font-weight="700" fill="#dc2626">O = ${mO2.toFixed(0)} g</text>
+            <text x="190" y="142" text-anchor="middle" font-size="11" font-weight="800" fill="#0f172a">Total: ${(mC+mO2).toFixed(0)} g</text>
+            <text x="130" y="186" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0f172a">Rasio O(CO) : O(CO₂) = 1 : 2</text>
+          </svg>`;
+        macroMet.innerHTML = `<div class="between"><span>Massa C Tetap:</span><strong class="mono">${mC} g</strong></div><div class="between"><span>Perbandingan O(I) : O(II):</span><strong class="mono" style="color:var(--teal-600);">${mO1.toFixed(0)} : ${mO2.toFixed(0)} = 1 : 2</strong></div>`;
+        symEq.innerHTML = `Hukum Dalton: m(O)<sub>CO</sub> : m(O)<sub>CO₂</sub> = <span style="color:#5eead4">1 : 2</span>`;
+        symCtrl.innerHTML = `<div><div class="between"><label>Massa Karbon (C) Tetap</label><strong class="mono">${mC} g</strong></div><input type="range" min="6" max="36" step="6" value="${mC}" oninput="P.dal_c=parseFloat(this.value);resetSim();"/></div>`;
+        symTbl.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Senyawa</th><th>m(C)</th><th>m(O)</th><th>Rasio O</th></tr></thead><tbody class="mono"><tr><td>CO</td><td>${mC} g</td><td>${mO1.toFixed(0)} g</td><td><strong>1</strong></td></tr><tr><td>CO<sub>2</sub></td><td>${mC} g</td><td>${mO2.toFixed(0)} g</td><td><strong>2</strong></td></tr></tbody></table></div>`;
+        symChart.innerHTML = mkBars([{l:'Massa O pada CO',v:mO1,txt:mO1.toFixed(0)+' g (1x)',c:'#0284c7'},{l:'Massa O pada CO₂',v:mO2,txt:mO2.toFixed(0)+' g (2x)',c:'#0d9488'}]);
+        setLegend([{l:'C (Hitam)',c:'#1e293b'},{l:'O (Merah)',c:'#ef4444'}]);
+      }
+
+      // --- SKENARIO 4: GAY-LUSSAC & AVOGADRO ---
+      else if (activeScen === 'gaylussac') {
+        const vN2 = P.gl_n2, vH2 = vN2 * 3, vNH3 = vN2 * 2;
+        const vTotInit = vN2 + vH2;
+        const vCurr = vTotInit - (vTotInit - vNH3) * f;
+        const pistonY = 42 + (1 - vCurr / 24) * 70;
+        document.getElementById('macroTag').textContent = 'Silinder Berpiston (P,T Tetap)';
+        document.getElementById('submicroScale').textContent = 'V ∝ n (1 : 3 : 2)';
+        macroWrap.innerHTML = `
+          <svg viewBox="0 0 260 210" style="width:100%;max-width:260px;">
+            <rect width="260" height="210" fill="#f8fafc" rx="10"/>
+            <rect x="75" y="32" width="110" height="150" rx="8" fill="#e0f2fe" stroke="#334155" stroke-width="3"/>
+            <rect x="78" y="${pistonY}" width="104" height="14" fill="#475569"/>
+            <rect x="124" y="10" width="12" height="${pistonY-10}" fill="#94a3b8"/>
+            <text x="130" y="${pistonY+42}" text-anchor="middle" font-size="13" font-weight="800" fill="#0f172a">V = ${vCurr.toFixed(1)} L</text>
+            <text x="130" y="198" text-anchor="middle" font-size="11" font-weight="700" fill="#0f766e">P &amp; T Konstan (V₁/n₁ = V₂/n₂)</text>
+          </svg>`;
+        macroMet.innerHTML = `<div class="between"><span>Volume Awal (N<sub>2</sub>+H<sub>2</sub>):</span><strong class="mono">${vTotInit} L</strong></div><div class="between"><span>Volume Akhir (NH<sub>3</sub>):</span><strong class="mono" style="color:var(--teal-600);">${vNH3} L</strong></div>`;
+        symEq.innerHTML = `N<sub>2</sub>(g) + 3H<sub>2</sub>(g) → 2NH<sub>3</sub>(g) &nbsp;|&nbsp; <span style="color:#5eead4">V = 1 : 3 : 2</span>`;
+        symCtrl.innerHTML = `<div><div class="between"><label>Volume Gas N<sub>2</sub> (L)</label><strong class="mono">${vN2} L</strong></div><input type="range" min="1" max="5" step="1" value="${vN2}" oninput="P.gl_n2=parseFloat(this.value);resetSim();"/></div>`;
+        symTbl.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Gas</th><th>Koef</th><th>Volume (L)</th><th>Rasio Molekul</th></tr></thead><tbody class="mono"><tr><td>N<sub>2</sub></td><td>1</td><td>${vN2} L</td><td>${vN2}x</td></tr><tr><td>H<sub>2</sub></td><td>3</td><td>${vH2} L</td><td>${vH2}x</td></tr><tr><td>NH<sub>3</sub></td><td>2</td><td>${(vNH3*f).toFixed(1)} L</td><td>${(vNH3*f).toFixed(1)}x</td></tr></tbody></table></div>`;
+        symChart.innerHTML = mkBars([{l:'V(N₂)',v:vN2,txt:vN2+' L',c:'#3b82f6'},{l:'V(H₂)',v:vH2,txt:vH2+' L',c:'#64748b'},{l:'V(NH₃)',v:vNH3*f,txt:(vNH3*f).toFixed(1)+' L',c:'#0d9488'}]);
+        setLegend([{l:'N (Biru)',c:'#3b82f6'},{l:'H (Putih)',c:'#f8fafc',b:'#94a3b8'},{l:'NH₃',c:'#818cf8'}]);
+      }
+
+      // --- SKENARIO 5: Ar, Mr & KONSEP MOL ---
+      else if (activeScen === 'mol') {
+        const sub = MOL_SUBS[P.mol_sub];
+        const n = P.mol_n, m = n * sub.mr;
+        const part = (n * 6.02).toFixed(2);
+        document.getElementById('macroTag').textContent = 'Neraca Analitik Digital';
+        document.getElementById('submicroScale').textContent = `N = ${part} × 10²³`;
+        macroWrap.innerHTML = `
+          <svg viewBox="0 0 260 210" style="width:100%;max-width:260px;">
+            <rect width="260" height="210" fill="#f8fafc" rx="10"/>
+            <rect x="85" y="55" width="90" height="80" rx="10" fill="#e0f2fe" stroke="#0284c7" stroke-width="2.5"/>
+            <text x="130" y="92" text-anchor="middle" font-size="16" font-weight="800" fill="#0f172a">${P.mol_sub}</text>
+            <text x="130" y="114" text-anchor="middle" font-size="11" font-weight="700" fill="#0369a1">${n.toFixed(1)} mol</text>
+            <rect x="52" y="140" width="156" height="7" rx="3" fill="#94a3b8"/>
+            <path d="M35,147 L225,147 L235,196 Q236,202 228,202 L32,202 Q24,202 25,196 Z" fill="#1e293b"/>
+            <rect x="64" y="157" width="132" height="31" rx="6" fill="#064e3b" stroke="#10b981" stroke-width="1.5"/>
+            <text x="130" y="178" text-anchor="middle" font-family="monospace" font-size="15" font-weight="700" fill="#34d399">${m.toFixed(1)} g</text>
+          </svg>`;
+        macroMet.innerHTML = `<div class="between"><span>Zat (${sub.type}):</span><strong>${sub.name}</strong></div><div class="between"><span>Massa (m = n × Mr):</span><strong class="mono">${m.toFixed(1)} gram</strong></div><div class="between"><span>Jumlah Partikel (N):</span><strong class="mono">${part} × 10<sup>23</sup></strong></div>`;
+        symEq.innerHTML = `n = m / M<sub>r</sub> &nbsp;|&nbsp; N = n × 6,02 × 10<sup>23</sup>`;
+        symCtrl.innerHTML = `
+          <div class="seg-row">${Object.keys(MOL_SUBS).map(k=>`<button class="seg-btn ${P.mol_sub===k?'active':''}" onclick="P.mol_sub='${k}';resetSim();">${k}</button>`).join('')}</div>
+          <div><div class="between"><label>Jumlah Mol (n)</label><strong class="mono">${n.toFixed(1)} mol</strong></div><input type="range" min="0.5" max="3.0" step="0.5" value="${n}" oninput="P.mol_n=parseFloat(this.value);resetSim();"/></div>`;
+        symTbl.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Ar / Mr</th><th>Mol (n)</th><th>Massa (g)</th></tr></thead><tbody class="mono"><tr><td>${sub.mr} g/mol</td><td>${n.toFixed(1)}</td><td><strong>${m.toFixed(1)} g</strong></td></tr></tbody></table></div>`;
+        symChart.innerHTML = mkBars([{l:'Massa C (1 mol)',v:12,txt:'12 g',c:'#64748b'},{l:`Massa ${P.mol_sub} (${n} mol)`,v:m,txt:m.toFixed(1)+' g',c:'#0d9488'}]);
+        setLegend(sub.cpk);
+      }
+
+      // --- SKENARIO 6: VOLUME MOLAR STP & GAS NON-STP ---
+      else if (activeScen === 'gas') {
+        const n = P.gas_n, T = P.gas_T, P_atm = P.gas_P;
+        const TK = T + 273;
+        const isStp = (T === 0 && P_atm === 1);
+        const V = isStp ? (n * 22.4) : ((n * 0.082 * TK) / P_atm);
+        const py = Math.max(36, Math.min(132, 145 - (V / 50) * 100));
+        document.getElementById('macroTag').textContent = isStp ? 'Kondisi STP (0°C, 1 atm)' : 'Gas Ideal (Non-STP)';
+        document.getElementById('submicroScale').textContent = `T=${TK} K • P=${P_atm} atm`;
+        macroWrap.innerHTML = `
+          <svg viewBox="0 0 260 210" style="width:100%;max-width:260px;">
+            <rect width="260" height="210" fill="#f8fafc" rx="10"/>
+            <rect x="75" y="30" width="110" height="150" rx="8" fill="#e0f2fe" stroke="#334155" stroke-width="3"/>
+            <rect x="78" y="${py}" width="104" height="12" fill="#0f172a"/>
+            <rect x="124" y="10" width="12" height="${py-10}" fill="#94a3b8"/>
+            <text x="130" y="${py+36}" text-anchor="middle" font-size="13" font-weight="800" fill="#0f172a">V = ${V.toFixed(2)} L</text>
+            <text x="36" y="105" text-anchor="middle" font-size="10" font-weight="700" fill="#dc2626">${T}°C</text>
+            <text x="224" y="105" text-anchor="middle" font-size="10" font-weight="700" fill="#0284c7">${P_atm} atm</text>
+          </svg>`;
+        macroMet.innerHTML = `<div class="between"><span>Volume Gas (V):</span><strong class="mono" style="color:var(--teal-600);">${V.toFixed(2)} Liter</strong></div><div class="between"><span>Suhu (T) / Tekanan (P):</span><strong class="mono">${TK} K | ${P_atm} atm</strong></div>`;
+        symEq.innerHTML = isStp ? `V<sub>STP</sub> = n × 22,4 = <span style="color:#5eead4">${V.toFixed(2)} L</span>` : `PV = nRT → V = <span style="color:#5eead4">${V.toFixed(2)} L</span>`;
+        symCtrl.innerHTML = `
+          <div class="between"><span style="font-size:11.5px;font-weight:700;">Preset Kondisi:</span><button class="btn btn-teal btn-sm" onclick="P.gas_T=0;P.gas_P=1;resetSim();">Reset ke STP (0°C, 1 atm)</button></div>
+          <div><div class="between"><label>Mol Gas (n)</label><strong class="mono">${n.toFixed(1)} mol</strong></div><input type="range" min="0.2" max="2.0" step="0.1" value="${n}" oninput="P.gas_n=parseFloat(this.value);resetSim();"/></div>
+          <div><div class="between"><label>Suhu (T)</label><strong class="mono">${T}°C (${TK} K)</strong></div><input type="range" min="0" max="100" step="1" value="${T}" oninput="P.gas_T=parseFloat(this.value);renderAllPanels();"/></div>
+          <div><div class="between"><label>Tekanan (P)</label><strong class="mono">${P_atm.toFixed(1)} atm</strong></div><input type="range" min="0.5" max="4.0" step="0.5" value="${P_atm}" oninput="P.gas_P=parseFloat(this.value);renderAllPanels();"/></div>`;
+        symTbl.innerHTML = `<div class="table-wrap"><table><thead><tr><th>n (mol)</th><th>T (K)</th><th>P (atm)</th><th>Volume (L)</th></tr></thead><tbody class="mono"><tr><td>${n.toFixed(1)}</td><td>${TK}</td><td>${P_atm.toFixed(1)}</td><td><strong>${V.toFixed(2)}</strong></td></tr></tbody></table></div>`;
+        symChart.innerHTML = mkBars([{l:'Volume STP (0°C, 1 atm)',v:n*22.4,txt:(n*22.4).toFixed(2)+' L',c:'#64748b'},{l:'Volume Aktual',v:V,txt:V.toFixed(2)+' L',c:'#0d9488'}]);
+        setLegend([{l:'Molekul Gas (N₂)',c:'#3b82f6'}]);
+      }
+
+      // --- SKENARIO 7: MOLARITAS LARUTAN ---
+      else if (activeScen === 'molaritas') {
+        const n = P.m_n, V = P.m_V, M = n / V;
+        const V2 = P.m_V2, M2 = (M * V) / V2;
+        const alpha = Math.min(0.92, Math.max(0.15, M * 0.45));
+        document.getElementById('macroTag').textContent = 'Labu Ukur CuSO₄';
+        document.getElementById('submicroScale').textContent = `Kepekatan: ${M.toFixed(2)} M`;
+        macroWrap.innerHTML = `
+          <svg viewBox="0 0 260 210" style="width:100%;max-width:260px;">
+            <rect width="260" height="210" fill="#f8fafc" rx="10"/>
+            <path d="M116,25 L116,80 L76,155 Q72,175 95,175 L165,175 Q188,175 184,155 L144,80 L144,25 Z" fill="#fff" stroke="#475569" stroke-width="3"/>
+            <path d="M90,130 L170,130 L182,155 Q185,172 165,172 L95,172 Q75,172 78,155 Z" fill="rgba(2,132,199,${alpha.toFixed(2)})"/>
+            <line x1="112" y1="62" x2="148" y2="62" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="3,2"/>
+            <text x="130" y="196" text-anchor="middle" font-size="12" font-weight="800" fill="#0369a1">Larutan CuSO₄ ${M.toFixed(2)} M (${(V*1000).toFixed(0)} mL)</text>
+          </svg>`;
+        macroMet.innerHTML = `<div class="between"><span>Molaritas (M = n/V):</span><strong class="mono" style="color:#0284c7;">${M.toFixed(2)} M</strong></div><div class="between"><span>Pengenceran ke ${V2.toFixed(1)} L:</span><strong class="mono">M₂ = ${M2.toFixed(2)} M</strong></div>`;
+        symEq.innerHTML = `M = n / V = <span style="color:#5eead4">${M.toFixed(2)} M</span> &nbsp;|&nbsp; M<sub>1</sub>V<sub>1</sub> = M<sub>2</sub>V<sub>2</sub>`;
+        symCtrl.innerHTML = `
+          <div><div class="between"><label>Mol Zat Terlarut CuSO<sub>4</sub> (n)</label><strong class="mono">${n.toFixed(2)} mol</strong></div><input type="range" min="0.05" max="0.80" step="0.05" value="${n}" oninput="P.m_n=parseFloat(this.value);resetSim();"/></div>
+          <div><div class="between"><label>Volume Larutan (V<sub>1</sub>)</label><strong class="mono">${V.toFixed(2)} L</strong></div><input type="range" min="0.20" max="1.00" step="0.10" value="${V}" oninput="P.m_V=parseFloat(this.value);resetSim();"/></div>
+          <div><div class="between"><label>Target Volume Pengenceran (V<sub>2</sub>)</label><strong class="mono">${V2.toFixed(1)} L</strong></div><input type="range" min="0.5" max="2.0" step="0.1" value="${V2}" oninput="P.m_V2=parseFloat(this.value);renderAllPanels();"/></div>`;
+        symTbl.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Keadaan</th><th>Mol (n)</th><th>Vol (L)</th><th>Molaritas</th></tr></thead><tbody class="mono"><tr><td>Awal (M₁)</td><td>${n.toFixed(2)}</td><td>${V.toFixed(2)}</td><td><strong>${M.toFixed(2)} M</strong></td></tr><tr><td>Encer (M₂)</td><td>${n.toFixed(2)}</td><td>${V2.toFixed(1)}</td><td>${M2.toFixed(2)} M</td></tr></tbody></table></div>`;
+        symChart.innerHTML = mkBars([{l:'Molaritas Awal (M₁)',v:M,txt:M.toFixed(2)+' M',c:'#0284c7'},{l:'Setelah Pengenceran (M₂)',v:M2,txt:M2.toFixed(2)+' M',c:'#14b8a6'}]);
+        setLegend([{l:'Cu²⁺ (Biru Tembaga)',c:'#0284c7'},{l:'SO₄²⁻',c:'#facc15',b:'#a16207'}]);
+      }
+
+      // --- SKENARIO 8: % MASSA, % VOLUME & bpj (ppm) ---
+      else if (activeScen === 'kadar') {
+        const mode = P.kad_mode, sol = P.kad_sol, tot = P.kad_tot;
+        let resTxt = '', eqTxt = '', unitS = 'g', unitT = 'g', valPct = 0;
+        if (mode === 'mass') { valPct = (sol / tot) * 100; resTxt = valPct.toFixed(1) + '% b/b'; eqTxt = `% Massa = (${sol}/${tot}) × 100% = <span style="color:#5eead4">${resTxt}</span>`; }
+        else if (mode === 'vol') { unitS='mL'; unitT='mL'; valPct = (sol / tot) * 100; resTxt = valPct.toFixed(1) + '% v/v'; eqTxt = `% Volume = (${sol}/${tot}) × 100% = <span style="color:#5eead4">${resTxt}</span>`; }
+        else { unitS='mg'; unitT='kg'; valPct = sol / (tot / 100); resTxt = valPct.toFixed(1) + ' ppm (bpj)'; eqTxt = `bpj = ${sol} mg / ${(tot/100).toFixed(1)} kg = <span style="color:#5eead4">${resTxt}</span>`; }
+        document.getElementById('macroTag').textContent = mode==='ppm' ? 'Detektor Ion Logam' : 'Gelas Kimia Campuran';
+        document.getElementById('submicroScale').textContent = mode==='ppm' ? 'Mode Mikroskopis (ppm)' : 'Proporsi Zat Terlarut';
+        macroWrap.innerHTML = `
+          <svg viewBox="0 0 260 210" style="width:100%;max-width:260px;">
+            <rect width="260" height="210" fill="#f8fafc" rx="10"/>
+            <rect x="75" y="45" width="110" height="125" rx="8" fill="#e0f2fe" stroke="#475569" stroke-width="3"/>
+            <rect x="78" y="85" width="104" height="82" fill="${mode==='ppm'?'#ccfbf1':'#bae6fd'}"/>
+            <rect x="85" y="10" width="90" height="26" rx="6" fill="#0f172a"/>
+            <text x="130" y="28" text-anchor="middle" font-family="monospace" font-size="12" font-weight="700" fill="#34d399">${resTxt}</text>
+            <text x="130" y="192" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">Zat Terlarut: ${sol} ${unitS} | Total: ${mode==='ppm'?(tot/100).toFixed(1)+' kg':tot+' '+unitT}</text>
+          </svg>`;
+        macroMet.innerHTML = `<div class="between"><span>Kadar Terukur:</span><strong class="mono" style="color:var(--teal-600);">${resTxt}</strong></div>`;
+        symEq.innerHTML = eqTxt;
+        symCtrl.innerHTML = `
+          <div class="seg-row">
+            <button class="seg-btn ${mode==='mass'?'active':''}" onclick="P.kad_mode='mass';resetSim();">% Massa (Garam)</button>
+            <button class="seg-btn ${mode==='vol'?'active':''}" onclick="P.kad_mode='vol';resetSim();">% Volume (Alkohol)</button>
+            <button class="seg-btn ${mode==='ppm'?'active':''}" onclick="P.kad_mode='ppm';resetSim();">bpj / ppm (Pb²⁺)</button>
+          </div>
+          <div><div class="between"><label>Jumlah Zat Terlarut (${unitS})</label><strong class="mono">${sol} ${unitS}</strong></div><input type="range" min="5" max="50" step="5" value="${sol}" oninput="P.kad_sol=parseFloat(this.value);resetSim();"/></div>
+          <div><div class="between"><label>Total Campuran (${mode==='ppm'?'×0,01 kg':unitT})</label><strong class="mono">${mode==='ppm'?(tot/100).toFixed(1)+' kg':tot+' '+unitT}</strong></div><input type="range" min="100" max="500" step="50" value="${tot}" oninput="P.kad_tot=parseFloat(this.value);resetSim();"/></div>`;
+        symTbl.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Mode</th><th>Zat Terlarut</th><th>Campuran</th><th>Hasil</th></tr></thead><tbody class="mono"><tr><td>${mode.toUpperCase()}</td><td>${sol} ${unitS}</td><td>${mode==='ppm'?(tot/100).toFixed(1)+' kg':tot+' '+unitT}</td><td><strong>${resTxt}</strong></td></tr></tbody></table></div>`;
+        symChart.innerHTML = mkBars([{l:'Kadar Zat Terlarut',v:Math.min(100,valPct),txt:resTxt,c:'#0d9488'}]);
+        setLegend([{l:'Zat Terlarut',c:'#9333ea'},{l:'Pelarut Air',c:'#38bdf8'}]);
+      }
+
+      // --- SKENARIO 9: KADAR UNSUR DALAM SENYAWA ---
+      else if (activeScen === 'kadar_unsur') {
+        const s = KU_SUBS[P.ku_sub];
+        document.getElementById('macroTag').textContent = 'Alat Analisis Unsur';
+        document.getElementById('submicroScale').textContent = 'Pembongkaran Molekul CPK';
+        macroWrap.innerHTML = `
+          <svg viewBox="0 0 260 210" style="width:100%;max-width:260px;">
+            <rect width="260" height="210" fill="#f8fafc" rx="10"/>
+            <rect x="30" y="30" width="200" height="145" rx="14" fill="#1e293b" stroke="#0d9488" stroke-width="2.5"/>
+            <text x="130" y="62" text-anchor="middle" font-size="13" font-weight="800" fill="#5eead4">ELEMENTAL ANALYZER</text>
+            <text x="130" y="96" text-anchor="middle" font-size="18" font-weight="800" fill="#fff">${s.name}</text>
+            <text x="130" y="124" text-anchor="middle" font-family="monospace" font-size="13" fill="#cbd5e1">Mr = ${s.mr} g/mol</text>
+            <text x="130" y="154" text-anchor="middle" font-size="11" fill="#34d399">${f>0.5?'Analisis Komposisi Selesai ✓':'Tekan Mulai untuk Membongkar Molekul'}</text>
+          </svg>`;
+        macroMet.innerHTML = `<div class="between"><span>Senyawa Uji:</span><strong>${s.name} (${s.form})</strong></div><div class="between"><span>Massa Molekul Relatif:</span><strong class="mono">Mr = ${s.mr}</strong></div>`;
+        symEq.innerHTML = `% Unsur = [(x · A<sub>r</sub>) / M<sub>r</sub>] × 100%`;
+        symCtrl.innerHTML = `<div class="seg-row">${Object.keys(KU_SUBS).map(k=>`<button class="seg-btn ${P.ku_sub===k?'active':''}" onclick="P.ku_sub='${k}';resetSim();">${KU_SUBS[k].name}</button>`).join('')}</div>`;
+        symTbl.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Unsur</th><th>Jumlah (x)</th><th>x · Ar</th><th>% Massa</th></tr></thead><tbody class="mono">${s.els.map(e=>`<tr><td><strong>${e.s}</strong></td><td>${e.n}</td><td>${e.n*e.ar}</td><td style="color:var(--teal-600);font-weight:800;">${((e.n*e.ar/s.mr)*100).toFixed(1)}%</td></tr>`).join('')}</tbody></table></div>`;
+        symChart.innerHTML = mkBars(s.els.map(e=>({l:`Kadar ${e.s}`,v:(e.n*e.ar/s.mr)*100,txt:((e.n*e.ar/s.mr)*100).toFixed(1)+'%',c:e.c})));
+        setLegend(s.els.map(e=>({l:e.s,c:e.c})));
+      }
+
+      // --- SKENARIO 10: RUMUS EMPIRIS & RUMUS MOLEKUL ---
+      else if (activeScen === 're_rm') {
+        const s = RE_SUBS[P.re_sub];
+        document.getElementById('macroTag').textContent = 'Spektrometer Massa';
+        document.getElementById('submicroScale').textContent = `Penggandaan ${s.n}× Unit RE`;
+        macroWrap.innerHTML = `
+          <svg viewBox="0 0 260 210" style="width:100%;max-width:260px;">
+            <rect width="260" height="210" fill="#f8fafc" rx="10"/>
+            <rect x="25" y="25" width="210" height="155" rx="14" fill="#0b192c" stroke="#14b8a6" stroke-width="2.5"/>
+            <text x="130" y="52" text-anchor="middle" font-size="11" font-weight="800" fill="#5eead4">MASS SPECTROMETER</text>
+            <text x="130" y="88" text-anchor="middle" font-family="monospace" font-size="22" font-weight="800" fill="#fff">Mr = ${s.mrRm}</text>
+            <text x="130" y="118" text-anchor="middle" font-size="11" fill="#cbd5e1">${s.pct}</text>
+            <text x="130" y="152" text-anchor="middle" font-size="12" font-weight="700" fill="#34d399">n = ${s.mrRm} / ${s.mrRe} = ${s.n}</text>
+          </svg>`;
+        macroMet.innerHTML = `<div class="between"><span>Rumus Empiris (RE):</span><strong>${s.re} (Mr = ${s.mrRe})</strong></div><div class="between"><span>Rumus Molekul (RM):</span><strong style="color:var(--teal-600);">${s.rm} (Mr = ${s.mrRm})</strong></div>`;
+        symEq.innerHTML = `(${s.re})<sub>${s.n}</sub> → <span style="color:#5eead4">${s.rm}</span>`;
+        symCtrl.innerHTML = `<div class="seg-row">${Object.keys(RE_SUBS).map(k=>`<button class="seg-btn ${P.re_sub===k?'active':''}" onclick="P.re_sub='${k}';resetSim();">${RE_SUBS[k].name}</button>`).join('')}</div>`;
+        symTbl.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Tahap</th><th>Nilai</th></tr></thead><tbody><tr><td>1. Rasio Mol (%m/Ar)</td><td class="mono"><strong>${s.re}</strong></td></tr><tr><td>2. Kelipatan n = Mr RM / Mr RE</td><td class="mono">${s.mrRm} / ${s.mrRe} = <strong>${s.n}</strong></td></tr><tr><td>3. Rumus Molekul</td><td class="mono" style="color:var(--teal-600);font-weight:800;">${s.rm}</td></tr></tbody></table></div>`;
+        symChart.innerHTML = mkBars([{l:'Mr Rumus Empiris',v:s.mrRe,txt:s.mrRe+' g/mol',c:'#64748b'},{l:'Mr Rumus Molekul',v:s.mrRm,txt:s.mrRm+' g/mol',c:'#0d9488'}]);
+        setLegend([{l:'C (Hitam)',c:'#1e293b'},{l:'H (Putih)',c:'#f8fafc',b:'#94a3b8'},{l:'O (Merah)',c:'#ef4444'}]);
+      }
+
+      // --- SKENARIO 11: SENYAWA HIDRAT ---
+      else if (activeScen === 'hidrat') {
+        const h = Math.max(P.hid_heat / 100, f);
+        const mCurr = 24.95 - 9.0 * h;
+        const mAir = 9.0 * h;
+        const r = Math.round(2 + (241 - 2) * h), g = Math.round(132 + (245 - 132) * h), b = Math.round(199 + (249 - 199) * h);
+        document.getElementById('macroTag').textContent = 'Cawan Porselen & Bunsen';
+        document.getElementById('submicroScale').textContent = `Dehidrasi: ${Math.round(h*100)}%`;
+        macroWrap.innerHTML = `
+          <svg viewBox="0 0 260 210" style="width:100%;max-width:260px;">
+            <rect width="260" height="210" fill="#f8fafc" rx="10"/>
+            <text x="130" y="26" text-anchor="middle" font-size="11" font-weight="700" fill="#0284c7" opacity="${h>0.1?1:0}">☁ Uap H₂O menguap (${mAir.toFixed(2)} g)</text>
+            <path d="M65,65 L195,65 L178,108 Q174,116 164,116 L96,116 Q86,116 82,108 Z" fill="#fff" stroke="#64748b" stroke-width="3"/>
+            <ellipse cx="130" cy="100" rx="42" ry="12" fill="rgb(${r},${g},${b})" stroke="#94a3b8"/>
+            <path d="M120,145 Q130,114 140,145 Z" fill="#f97316" opacity="${h>0.05?0.9:0.2}"/>
+            <rect x="52" y="148" width="156" height="48" rx="8" fill="#1e293b"/>
+            <rect x="68" y="157" width="124" height="30" rx="5" fill="#064e3b" stroke="#10b981"/>
+            <text x="130" y="177" text-anchor="middle" font-family="monospace" font-size="14" font-weight="700" fill="#34d399">${mCurr.toFixed(2)} g</text>
+          </svg>`;
+        macroMet.innerHTML = `<div class="between"><span>Massa Kristal Awal:</span><strong class="mono">24.95 g</strong></div><div class="between"><span>Massa Terukur Sekarang:</span><strong class="mono" style="color:var(--teal-600);">${mCurr.toFixed(2)} g</strong></div><div style="color:var(--text-muted);">${h>0.85?'Kristal biru berubah menjadi putih anhidrat CuSO₄!':'Panaskan kristal biru CuSO₄·5H₂O untuk melepaskan air kristal.'}</div>`;
+        symEq.innerHTML = `CuSO<sub>4</sub>·5H<sub>2</sub>O(s) <span style="color:#fb923c">→</span> CuSO<sub>4</sub>(s) + 5H<sub>2</sub>O(g)↑`;
+        symCtrl.innerHTML = `<div><div class="between"><label>Intensitas Pemanasan (Dehidrasi)</label><strong class="mono">${Math.round(h*100)}%</strong></div><input type="range" min="0" max="100" step="5" value="${Math.round(h*100)}" oninput="P.hid_heat=parseFloat(this.value);simProg=P.hid_heat/100;renderAllPanels();"/></div>`;
+        symTbl.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Komponen</th><th>Massa (g)</th><th>Mol</th><th>Rasio</th></tr></thead><tbody class="mono"><tr><td>CuSO<sub>4</sub></td><td>15.95</td><td>0.10</td><td><strong>1</strong></td></tr><tr><td>H<sub>2</sub>O lepas</td><td>${mAir.toFixed(2)}</td><td>${(mAir/18).toFixed(2)}</td><td><strong>${(mAir/1.8).toFixed(1)}</strong></td></tr></tbody></table></div>`;
+        symChart.innerHTML = mkBars([{l:'CuSO₄ Anhidrat',v:15.95,txt:'15.95 g',c:'#64748b'},{l:'Air Kristal Lepas',v:mAir,txt:mAir.toFixed(2)+' g',c:'#38bdf8'}]);
+        setLegend([{l:'Cu²⁺ (Biru)',c:'#0284c7'},{l:'SO₄²⁻',c:'#facc15',b:'#a16207'},{l:'H₂O (Uap)',c:'#38bdf8'}]);
+      }
+
+      // --- SKENARIO 12: PERHITUNGAN REAKSI & PEREAKSI PEMBATAS ---
+      else if (activeScen === 'pembatas') {
+        const isAg = P.pem_rxn === 'agcl';
+        const n1 = P.pem_n1, n2 = P.pem_n2;
+        const c1 = isAg ? 1 : 2, c2 = 1, cp = isAg ? 1 : 2;
+        const ext = Math.min(n1 / c1, n2 / c2);
+        const r1 = ext * c1 * f, r2 = ext * c2 * f, p1 = ext * cp * f;
+        const s1 = Math.max(0, n1 - r1), s2 = Math.max(0, n2 - r2);
+        const lim = (n1/c1 < n2/c2 - 1e-9) ? (isAg?'AgNO₃':'H₂') : (n2/c2 < n1/c1 - 1e-9) ? (isAg?'NaCl':'O₂') : 'Tepat Habis';
+        const dec = isAg ? 2 : 1;
+        document.getElementById('macroTag').textContent = isAg ? 'Endapan Putih AgCl(s)' : 'Reaktor Gas 2H₂ + O₂';
+        document.getElementById('submicroScale').textContent = isAg ? '1 partikel = 0,01 mol' : '1 partikel = 1 mol';
+        macroWrap.innerHTML = isAg ? `
+          <svg viewBox="0 0 260 210" style="width:100%;max-width:260px;">
+            <rect width="260" height="210" fill="#f8fafc" rx="10"/>
+            <path d="M115,28 L115,62 L72,135 Q68,144 78,144 L182,144 Q192,144 188,135 L145,62 L145,28 Z" fill="#fff" stroke="#64748b" stroke-width="3"/>
+            <path d="M88,105 L172,105 L185,135 Q188,141 180,141 L80,141 Q72,141 75,135 Z" fill="#e0f2fe"/>
+            <path d="M76,141 L184,141 L181,130 L79,130 Z" fill="#ffffff" stroke="#cbd5e1" opacity="${(f*0.95).toFixed(2)}"/>
+            <text x="130" y="176" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">Endapan Putih AgCl: ${(p1*143.5).toFixed(2)} g</text>
+          </svg>` : `
+          <svg viewBox="0 0 260 210" style="width:100%;max-width:260px;">
+            <rect width="260" height="210" fill="#f8fafc" rx="10"/>
+            <rect x="65" y="38" width="130" height="106" rx="14" fill="#e0f2fe" stroke="#475569" stroke-width="3"/>
+            <rect x="72" y="45" width="116" height="92" rx="10" fill="#38bdf8" opacity="${(f*0.45).toFixed(2)}"/>
+            <text x="130" y="96" text-anchor="middle" font-size="12" font-weight="800" fill="#0c4a6e">Uap H₂O: ${p1.toFixed(1)} mol</text>
+            <text x="130" y="176" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">Pereaksi Pembatas: ${lim}</text>
+          </svg>`;
+        macroMet.innerHTML = `<div class="between"><span>Pereaksi Pembatas:</span><strong class="badge badge-amber">${lim}</strong></div><div class="between"><span>Produk Terbentuk:</span><strong class="mono">${p1.toFixed(dec)} mol</strong></div>`;
+        symEq.innerHTML = isAg ? `AgNO<sub>3</sub> + NaCl → <span style="color:#5eead4">AgCl(s)↓</span> + NaNO<sub>3</sub>` : `2H<sub>2</sub>(g) + O<sub>2</sub>(g) → <span style="color:#5eead4">2H<sub>2</sub>O(g)</span>`;
+        symCtrl.innerHTML = `
+          <div class="seg-row">
+            <button class="seg-btn ${isAg?'active':''}" onclick="P.pem_rxn='agcl';P.pem_n1=0.02;P.pem_n2=0.03;resetSim();">AgNO₃ + NaCl</button>
+            <button class="seg-btn ${!isAg?'active':''}" onclick="P.pem_rxn='air';P.pem_n1=4;P.pem_n2=3;resetSim();">2H₂ + O₂ → 2H₂O</button>
+          </div>
+          <div><div class="between"><label>Mol ${isAg?'AgNO₃':'H₂'}</label><strong class="mono">${n1.toFixed(dec)} mol</strong></div><input type="range" min="${isAg?0.01:1}" max="${isAg?0.05:8}" step="${isAg?0.01:1}" value="${n1}" oninput="P.pem_n1=parseFloat(this.value);resetSim();"/></div>
+          <div><div class="between"><label>Mol ${isAg?'NaCl':'O₂'}</label><strong class="mono">${n2.toFixed(dec)} mol</strong></div><input type="range" min="${isAg?0.01:1}" max="${isAg?0.05:6}" step="${isAg?0.01:1}" value="${n2}" oninput="P.pem_n2=parseFloat(this.value);resetSim();"/></div>`;
+        symTbl.innerHTML = `<div class="table-wrap"><table><thead><tr><th>MRS</th><th>${isAg?'AgNO₃':'H₂'}</th><th>${isAg?'NaCl':'O₂'}</th><th>${isAg?'AgCl':'H₂O'}</th></tr></thead><tbody class="mono">
+          <tr><td>M</td><td>${n1.toFixed(dec)}</td><td>${n2.toFixed(dec)}</td><td>0</td></tr>
+          <tr><td>R</td><td style="color:var(--rose-600);">-${r1.toFixed(dec)}</td><td style="color:var(--rose-600);">-${r2.toFixed(dec)}</td><td style="color:var(--emerald-600);">+${p1.toFixed(dec)}</td></tr>
+          <tr><td><strong>S</strong></td><td><strong>${s1.toFixed(dec)}</strong></td><td><strong>${s2.toFixed(dec)}</strong></td><td style="color:var(--teal-600);font-weight:800;">${p1.toFixed(dec)}</td></tr>
+        </tbody></table></div>`;
+        symChart.innerHTML = mkBars([{l:(isAg?'AgNO₃':'H₂')+' Sisa',v:s1,txt:s1.toFixed(dec)+' mol',c:'#0284c7'},{l:(isAg?'NaCl':'O₂')+' Sisa',v:s2,txt:s2.toFixed(dec)+' mol',c:'#e11d48'},{l:(isAg?'AgCl':'H₂O')+' Produk',v:p1,txt:p1.toFixed(dec)+' mol',c:'#10b981'}]);
+        setLegend(isAg ? [{l:'Ag⁺',c:'#cbd5e1'},{l:'Cl⁻',c:'#10b981'},{l:'AgCl(s)',c:'#ffffff',b:'#64748b'}] : [{l:'H (Putih)',c:'#f8fafc',b:'#94a3b8'},{l:'O (Merah)',c:'#ef4444'},{l:'H₂O',c:'#38bdf8'}]);
+      }
+    }
+
+    // =========================================================================
+    // 4. 60FPS SUBMICROSCOPIC CANVAS ENGINE (CPK COLORS FOR ALL 12 SCENARIOS)
+    // =========================================================================
+    const canvas = document.getElementById('submicroCanvas');
+    const ctx = canvas.getContext('2d');
+    function resizeCanvas() {
+      const r = canvas.getBoundingClientRect();
+      if (r.width > 0) {
+        canvas.width = r.width * window.devicePixelRatio;
+        canvas.height = 265 * window.devicePixelRatio;
+        ctx.setTransform(window.devicePixelRatio, 0, 0, window.devicePixelRatio, 0, 0);
+      }
+    }
+    window.addEventListener('resize', resizeCanvas);
+
+    function buildParticles() {
+      particles = [];
+      const w = canvas.getBoundingClientRect().width || 320, h = 265;
+      const rp = (spd = 1.6) => ({ x: 24 + Math.random()*(w-48), y: 26 + Math.random()*(h-56), vx: (Math.random()-0.5)*spd, vy: (Math.random()-0.5)*spd });
+
+      if (activeScen === 'lavoisier') {
+        const c1 = Math.round(P.lav_n1*10), c2 = Math.round(P.lav_n2*10), ext = Math.min(c1, Math.floor(c2/2));
+        for (let i=0;i<c1;i++) particles.push({...rp(), k:'pb', wr:i<ext, th:(i+0.5)/Math.max(1,ext)});
+        for (let i=0;i<c2;i++) particles.push({...rp(), k:'i', wr:i<ext*2, th:(i+0.5)/Math.max(1,ext*2)});
+        for (let i=0;i<ext;i++) particles.push({...rp(), k:'pbi2', th:(i+0.5)/Math.max(1,ext)});
+      } else if (activeScen === 'proust') {
+        const c1 = Math.max(2, Math.round(P.pr_fe/3.5)), c2 = Math.max(2, Math.round(P.pr_s/2)), ext = Math.min(c1, c2);
+        for (let i=0;i<c1;i++) particles.push({...rp(), k:'fe', wr:i<ext, th:(i+0.5)/Math.max(1,ext)});
+        for (let i=0;i<c2;i++) particles.push({...rp(), k:'s', wr:i<ext, th:(i+0.5)/Math.max(1,ext)});
+        for (let i=0;i<ext;i++) particles.push({...rp(), k:'fes', th:(i+0.5)/Math.max(1,ext)});
+      } else if (activeScen === 'dalton') {
+        for (let i=0;i<6;i++) particles.push({x:25+Math.random()*(w/2-40), y:30+Math.random()*(h-60), vx:(Math.random()-0.5)*1.4, vy:(Math.random()-0.5)*1.4, k:'co'});
+        for (let i=0;i<6;i++) particles.push({x:w/2+15+Math.random()*(w/2-40), y:30+Math.random()*(h-60), vx:(Math.random()-0.5)*1.4, vy:(Math.random()-0.5)*1.4, k:'co2'});
+      } else if (activeScen === 'gaylussac') {
+        const n = P.gl_n2;
+        for (let i=0;i<n;i++) particles.push({...rp(), k:'n2', wr:true, th:(i+0.5)/n});
+        for (let i=0;i<n*3;i++) particles.push({...rp(), k:'h2', wr:true, th:(i+0.5)/(n*3)});
+        for (let i=0;i<n*2;i++) particles.push({...rp(), k:'nh3', th:(i+0.5)/(n*2)});
+      } else if (activeScen === 'mol') {
+        const cnt = Math.round(P.mol_n * 8);
+        for (let i=0;i<cnt;i++) particles.push({...rp(1.2), k:'mol_'+P.mol_sub});
+      } else if (activeScen === 'gas') {
+        const cnt = Math.round(P.gas_n * 14);
+        for (let i=0;i<cnt;i++) particles.push({...rp(1.8), k:'n2'});
+      } else if (activeScen === 'molaritas') {
+        const cnt = Math.min(32, Math.max(4, Math.round((P.m_n / P.m_V) * 14)));
+        for (let i=0;i<cnt;i++) particles.push({...rp(1.2), k:i%2===0?'cu':'so4'});
+      } else if (activeScen === 'kadar') {
+        const tot = 24;
+        const solN = P.kad_mode==='ppm' ? Math.max(1, Math.round(P.kad_sol/20)) : Math.max(2, Math.round((P.kad_sol/P.kad_tot)*tot));
+        for (let i=0;i<tot;i++) particles.push({...rp(1.3), k:i<solN?'solute':'solvent'});
+      } else if (activeScen === 'kadar_unsur') {
+        const s = KU_SUBS[P.ku_sub];
+        s.els.forEach((e, idx) => {
+          for (let i=0;i<e.n;i++) particles.push({x:w/2+(Math.random()-0.5)*30, y:h/2+(Math.random()-0.5)*30, tx:35+idx*(w-70)/Math.max(1,s.els.length-1), ty:55+i*22, c:e.c, k:'ku_atom'});
+        });
+      } else if (activeScen === 're_rm') {
+        const s = RE_SUBS[P.re_sub];
+        for (let i=0;i<s.n;i++) particles.push({x:30+Math.random()*(w-60), y:30+Math.random()*(h-60), ang:(i/s.n)*Math.PI*2, k:'re_unit'});
+      } else if (activeScen === 'hidrat') {
+        for (let i=0;i<6;i++) particles.push({x:60+(i%3)*70, y:165+Math.floor(i/3)*38, k:'cu_lat'});
+        for (let i=0;i<15;i++) particles.push({x:55+(i%5)*38, y:155+Math.floor(i/5)*24, vx:(Math.random()-0.5)*0.8, vy:-0.8-Math.random()*0.9, k:'h2o_hid', th:i/15});
+      } else if (activeScen === 'pembatas') {
+        const isAg = P.pem_rxn === 'agcl';
+        const sf = isAg ? 100 : 1;
+        const c1 = Math.round(P.pem_n1*sf), c2 = Math.round(P.pem_n2*sf);
+        const ext = Math.min(Math.floor(c1/(isAg?1:2)), c2);
+        const rc1 = ext*(isAg?1:2), rc2 = ext, pc = ext*(isAg?1:2);
+        for (let i=0;i<c1;i++) particles.push({...rp(), k:isAg?'ag':'h2', wr:i<rc1, th:(i+0.5)/Math.max(1,rc1)});
+        for (let i=0;i<c2;i++) particles.push({...rp(), k:isAg?'cl':'o2', wr:i<rc2, th:(i+0.5)/Math.max(1,rc2)});
+        for (let i=0;i<pc;i++) particles.push({...rp(), k:isAg?'agcl':'h2o', th:(i+0.5)/Math.max(1,pc)});
+      }
+      document.getElementById('particleInfo').textContent = `Partikel: ${particles.length}`;
+    }
+
+    function atom(x, y, r, fill, stroke='#1e293b') {
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2);
+      ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = 1.4; ctx.strokeStyle = stroke; ctx.stroke();
+    }
+
+    function drawP(p, z) {
+      ctx.save(); ctx.translate(p.x, p.y); ctx.scale(z, z);
+      switch(p.k) {
+        case 'pb': atom(0,0,8.5,'#475569','#cbd5e1'); break;
+        case 'i': atom(0,0,6.5,'#9333ea','#e9d5ff'); break;
+        case 'pbi2': atom(0,0,8.5,'#facc15','#a16207'); atom(-8,3,5.5,'#9333ea','#facc15'); atom(8,3,5.5,'#9333ea','#facc15'); break;
+        case 'fe': atom(0,0,8,'#c2410c','#fdba74'); break;
+        case 's': atom(0,0,7,'#facc15','#a16207'); break;
+        case 'fes': atom(-5,0,7.5,'#c2410c','#1e293b'); atom(5,0,6.5,'#facc15','#1e293b'); break;
+        case 'co': atom(-5,0,7,'#1e293b','#94a3b8'); atom(6,0,7,'#ef4444','#991b1b'); break;
+        case 'co2': atom(0,0,7,'#1e293b','#94a3b8'); atom(-10,0,6.5,'#ef4444','#991b1b'); atom(10,0,6.5,'#ef4444','#991b1b'); break;
+        case 'n2': atom(-6,0,7,'#3b82f6','#1e40af'); atom(6,0,7,'#3b82f6','#1e40af'); break;
+        case 'h2': atom(-4.5,0,4.8,'#f8fafc','#94a3b8'); atom(4.5,0,4.8,'#f8fafc','#94a3b8'); break;
+        case 'nh3': atom(0,-2,7.5,'#3b82f6','#1e40af'); atom(-7,5,4.5,'#f8fafc','#94a3b8'); atom(7,5,4.5,'#f8fafc','#94a3b8'); atom(0,8,4.5,'#f8fafc','#94a3b8'); break;
+        case 'mol_C': atom(0,0,7.5,'#1e293b','#94a3b8'); break;
+        case 'mol_O2': case 'o2': atom(-6,0,7,'#ef4444','#991b1b'); atom(6,0,7,'#ef4444','#991b1b'); break;
+        case 'mol_H2O': case 'h2o': case 'h2o_hid': atom(0,-2,7,'#ef4444','#991b1b'); atom(-7,5,4.5,'#f8fafc','#94a3b8'); atom(7,5,4.5,'#f8fafc','#94a3b8'); break;
+        case 'mol_NaCl': atom(-5,0,6.5,'#c084fc','#9333ea'); atom(6,0,7.5,'#10b981','#047857'); break;
+        case 'cu': case 'cu_lat': atom(0,0,8,'#0284c7','#bae6fd'); break;
+        case 'so4': atom(0,0,7.5,'#facc15','#a16207'); break;
+        case 'solute': atom(0,0,6.5,'#9333ea','#e9d5ff'); break;
+        case 'solvent': atom(0,0,5,'#38bdf8','#0284c7'); break;
+        case 'ku_atom': atom(0,0,7.5,p.c,'#fff'); break;
+        case 're_unit': atom(0,0,6.5,'#1e293b','#94a3b8'); atom(-7,5,4.5,'#f8fafc','#94a3b8'); atom(7,5,5.5,'#ef4444','#991b1b'); break;
+        case 'ag': atom(0,0,7.5,'#cbd5e1','#475569'); break;
+        case 'cl': atom(0,0,6.8,'#10b981','#065f46'); break;
+        case 'agcl': atom(-5,0,7,'#ffffff','#64748b'); atom(5,0,6.5,'#10b981','#ffffff'); break;
+      }
+      ctx.restore();
+    }
+
+    function animate() {
+      const w = canvas.getBoundingClientRect().width || 320, h = 265;
+      ctx.clearRect(0, 0, w, h);
+      const sp = (slowMo ? 0.4 : 1.0) * (activeScen==='gas' ? (1 + P.gas_T/70) : 1);
+
+      if (activeScen === 'dalton') {
+        ctx.strokeStyle = 'rgba(148,163,184,0.35)'; ctx.setLineDash([4,4]);
+        ctx.beginPath(); ctx.moveTo(w/2, 0); ctx.lineTo(w/2, h); ctx.stroke(); ctx.setLineDash([]);
+      }
+
+      if (simState === 'running') {
+        simProg += 0.006 * (slowMo ? 0.4 : 1);
+        if (simProg >= 1) {
+          simProg = 1; simState = 'done';
+          if (activeScen === 'hidrat') P.hid_heat = 100;
+          document.getElementById('statusBar').className = 'status-bar done';
+          document.getElementById('statusText').textContent = 'Simulasi Selesai — Amati hasil pada ketiga panel!';
+        }
+        document.getElementById('progressPct').textContent = `${Math.round(simProg*100)}%`;
+        renderAllPanels();
+      }
+
+      particles.forEach(p => {
+        if (p.wr && simProg >= p.th) return;
+        if ((p.k==='pbi2'||p.k==='fes'||p.k==='nh3'||p.k==='agcl'||p.k==='h2o') && simProg < p.th) return;
+
+        if (simState !== 'paused') {
+          if (p.k === 'ku_atom') {
+            p.x += ((simProg > 0.1 ? p.tx : w/2) - p.x) * 0.05;
+            p.y += ((simProg > 0.1 ? p.ty : h/2) - p.y) * 0.05;
+          } else if (p.k === 're_unit') {
+            const rad = (1 - simProg) * 75 + 24;
+            const tx = w/2 + Math.cos(p.ang + simProg*2)*rad, ty = h/2 + Math.sin(p.ang + simProg*2)*rad;
+            p.x += (tx - p.x) * 0.08; p.y += (ty - p.y) * 0.08;
+          } else if (p.k === 'cu_lat') {
+            // stays in crystal lattice
+          } else if (p.k === 'h2o_hid') {
+            if (Math.max(simProg, P.hid_heat/100) > p.th) {
+              p.y += p.vy * sp; p.x += p.vx * sp;
+              if (p.y < 14) p.y = 14;
+            }
+          } else if (p.k === 'pbi2' || p.k === 'agcl') {
+            if (p.y < h - 20) p.y += 1.1 * sp;
+          } else {
+            p.x += (p.vx || 0) * sp; p.y += (p.vy || 0) * sp;
+            const minX = (activeScen==='dalton' && p.k==='co2') ? w/2+14 : 16;
+            const maxX = (activeScen==='dalton' && p.k==='co') ? w/2-14 : w-16;
+            if (p.x < minX || p.x > maxX) p.vx *= -1;
+            if (p.y < 18 || p.y > h - 18) p.vy *= -1;
+          }
+        }
+        drawP(p, zoomLvl);
+      });
+      requestAnimationFrame(animate);
+    }
+
+    function startSim() {
+      if (simState === 'done') { simProg = 0; if(activeScen==='hidrat') P.hid_heat=0; buildParticles(); }
+      simState = 'running';
+      document.getElementById('statusBar').className = 'status-bar running';
+      document.getElementById('statusText').textContent = 'Simulasi Berlangsung... Amati sinkronisasi 3 panel!';
+    }
+    function togglePause() {
+      if (simState === 'running') { simState = 'paused'; document.getElementById('btnPause').textContent = '▶ Lanjut'; }
+      else if (simState === 'paused') { simState = 'running'; document.getElementById('btnPause').textContent = '⏸ Jeda'; }
+    }
+    function resetSim() {
+      simState = 'ready'; simProg = 0;
+      if (activeScen === 'hidrat') P.hid_heat = 0;
+      document.getElementById('btnPause').textContent = '⏸ Jeda';
+      document.getElementById('progressPct').textContent = '0%';
+      document.getElementById('statusBar').className = 'status-bar';
+      document.getElementById('statusText').textContent = 'Siap Bereaksi — Atur variabel lalu tekan "Mulai".';
+      buildParticles();
+      renderAllPanels();
+    }
+    function toggleSlowMo() {
+      slowMo = !slowMo;
+      document.getElementById('btnSlow').textContent = slowMo ? '🐢 0.5x' : '🐢 1x';
+      document.getElementById('canvasTag').textContent = `Zoom: ${zoomLvl===1?'1.0x':'1.5x'} • Speed: ${slowMo?'0.5x':'1.0x'}`;
+    }
+    function toggleZoom() {
+      zoomLvl = zoomLvl === 1 ? 1.45 : 1;
+      document.getElementById('btnZoom').textContent = `🔍 Zoom: ${zoomLvl===1?'1.0x':'1.5x'}`;
+      document.getElementById('canvasTag').textContent = `Zoom: ${zoomLvl===1?'1.0x':'1.5x'} • Speed: ${slowMo?'0.5x':'1.0x'}`;
+    }
+
+    // =========================================================================
+    // 5. LKS DIGITAL CHECKER (4 ACTIVITIES)
+    // =========================================================================
+    function checkLks(num) {
+      const fb = document.getElementById('lksFb' + num);
+      fb.style.display = 'block';
+      let ok = false, msg = '';
+      if (num === 1) {
+        ok = Number(document.getElementById('lks1_fes').value) === 22 && Number(document.getElementById('lks1_sisa').value) === 2;
+        msg = ok ? '✅ Benar! 14 g Fe tepat bereaksi dengan 8 g S menghasilkan 22 g FeS dan sisa 2 g S.' : '⚠️ Belum tepat. Rasio 7:4 berarti 14 g Fe butuh 8 g S → FeS = 22 g, sisa S = 2 g.';
+      } else if (num === 2) {
+        const v1 = parseFloat(document.getElementById('lks2_stp').value), v2 = parseFloat(document.getElementById('lks2_non').value);
+        ok = Math.abs(v1 - 11.2) < 0.15 && Math.abs(v2 - 6.15) < 0.1;
+        msg = ok ? '✅ Tepat! Pada STP V = 0,5 × 22,4 = 11,2 L; pada 300 K & 2 atm V = (0,5×0,082×300)/2 = 6,15 L.' : '⚠️ Cek kembali di Virtual Lab Gas: STP = 11,2 L dan 27°C, 2 atm = 6,15 L.';
+      } else if (num === 3) {
+        const p1 = parseFloat(document.getElementById('lks3_pm').value), p2 = parseFloat(document.getElementById('lks3_un').value);
+        ok = Math.abs(p1 - 20) < 0.2 && Math.abs(p2 - 46.7) < 0.3;
+        msg = ok ? '✅ Benar! % massa NaCl = 20% dan kadar N dalam Urea = (28/60)×100% = 46,7%.' : '⚠️ Belum tepat. % massa = (20/100)×100% = 20%; %N Urea = 46,7%.';
+      } else if (num === 4) {
+        ok = Number(document.getElementById('lks4_x').value)===5 && Number(document.getElementById('lks4_h2').value)===0 && Number(document.getElementById('lks4_o2').value)===1 && Number(document.getElementById('lks4_h2o').value)===4;
+        msg = ok ? '✅ Sempurna! Hidrat CuSO₄·5H₂O (x=5); pada 2H₂+O₂→2H₂O, H₂ habis (0 mol), sisa O₂ = 1 mol, terbentuk 4 mol H₂O.' : '⚠️ Cek kembali: x = 5; Sisa H₂ = 0 mol, Sisa O₂ = 1 mol, Produk H₂O = 4 mol.';
+      }
+      fb.className = 'fb-box ' + (ok ? 'ok' : 'err');
+      fb.innerHTML = msg;
+    }
+
+    // =========================================================================
+    // 6. LATIHAN SOAL UMUM STOIKIOMETRI (19 BUTIR SOAL LENGKAP)
+    // =========================================================================
+    const QUIZ_DATA = [
+      { no:1, cat:'hukum', catName:'Hukum Dasar', topic:'1. Lavoisier', prompt:'Sebanyak 12,0 g pita Mg dibakar sempurna dengan 8,0 g gas O<sub>2</sub> di dalam wadah tertutup menghasilkan MgO. Berapakah massa MgO yang terbentuk?', opts:['10,0 gram','16,0 gram','20,0 gram','24,0 gram','4,0 gram'], key:2, exp:'<strong>Diketahui:</strong> m(Mg)=12 g, m(O<sub>2</sub>)=8 g.<br><strong>Rumus:</strong> Σm reaktan = Σm produk.<br><strong>Penyelesaian:</strong> m(MgO) = 12 + 8 = <strong>20,0 gram</strong>.' },
+      { no:2, cat:'hukum', catName:'Hukum Dasar', topic:'2. Proust', prompt:'Perbandingan massa Fe : S dalam FeS selalu tetap 7 : 4. Jika direaksikan 14 g Fe dengan 10 g S, berapakah massa FeS yang terbentuk dan zat yang tersisa?', opts:['24 g FeS, tanpa sisa','22 g FeS, sisa 2 g S','22 g FeS, sisa 2 g Fe','18 g FeS, sisa 6 g S','14 g FeS, sisa 10 g S'], key:1, exp:'<strong>Diketahui:</strong> Fe:S = 7:4; m(Fe)=14 g, m(S)=10 g.<br><strong>Rumus:</strong> m(S) bereaksi = (4/7)×14 = 8 g.<br><strong>Penyelesaian:</strong> FeS = 14+8 = <strong>22 g</strong>, sisa S = 10−8 = <strong>2 g S</strong>.' },
+      { no:3, cat:'hukum', catName:'Hukum Dasar', topic:'3. Dalton', prompt:'Pada massa karbon tetap 12 g, massa oksigen dalam CO adalah 16 g dan dalam CO<sub>2</sub> adalah 32 g. Berapakah perbandingan massa oksigen pada CO terhadap CO<sub>2</sub>?', opts:['1 : 1','1 : 2','2 : 1','3 : 4','3 : 8'], key:1, exp:'<strong>Diketahui:</strong> m(C) tetap = 12 g; m(O)<sub>CO</sub>=16 g; m(O)<sub>CO2</sub>=32 g.<br><strong>Penyelesaian:</strong> 16 : 32 = <strong>1 : 2</strong>.' },
+      { no:4, cat:'hukum', catName:'Hukum Dasar', topic:'4. Gay-Lussac', prompt:'Pada P dan T sama, N<sub>2</sub>(g) + 3H<sub>2</sub>(g) → 2NH<sub>3</sub>(g). Jika 20 mL N<sub>2</sub> bereaksi sempurna dengan 60 mL H<sub>2</sub>, berapakah volume NH<sub>3</sub> yang dihasilkan?', opts:['20 mL','40 mL','60 mL','80 mL','100 mL'], key:1, exp:'<strong>Rumus:</strong> Perbandingan volume = perbandingan koefisien (1:3:2).<br><strong>Penyelesaian:</strong> V(NH<sub>3</sub>) = (2/1) × 20 mL = <strong>40 mL</strong>.' },
+      { no:5, cat:'hukum', catName:'Hukum Dasar', topic:'5. Avogadro', prompt:'Pada P dan T sama, 5 L gas O<sub>2</sub> mengandung 3 × 10<sup>22</sup> molekul. Berapakah jumlah molekul dalam 15 L gas CO<sub>2</sub>?', opts:['1 × 10<sup>22</sup>','3 × 10<sup>22</sup>','6 × 10<sup>22</sup>','9 × 10<sup>22</sup>','15 × 10<sup>22</sup>'], key:3, exp:'<strong>Rumus:</strong> V<sub>1</sub>/N<sub>1</sub> = V<sub>2</sub>/N<sub>2</sub>.<br><strong>Penyelesaian:</strong> N<sub>2</sub> = (15/5) × 3×10<sup>22</sup> = <strong>9 × 10<sup>22</sup> molekul</strong>.' },
+      { no:6, cat:'mol', catName:'Konsep Mol', topic:'6. Ar (Isotop)', prompt:'Unsur klorin terdiri atas 75% isotop <sup>35</sup>Cl dan 25% isotop <sup>37</sup>Cl. Berapakah Ar rata-rata Cl?', opts:['35,0','35,5','36,0','36,5','37,0'], key:1, exp:'<strong>Rumus:</strong> Ar = [(35×75)+(37×25)]/100 = 3550/100 = <strong>35,5</strong>.' },
+      { no:7, cat:'mol', catName:'Konsep Mol', topic:'7. Mr Senyawa', prompt:'Diketahui Ar Ca=40, N=14, O=16. Berapakah Mr dari Ca(NO<sub>3</sub>)<sub>2</sub>?', opts:['102','116','150','164','180'], key:3, exp:'<strong>Penyelesaian:</strong> Mr = 40 + 2(14) + 6(16) = 40 + 28 + 96 = <strong>164</strong>.' },
+      { no:8, cat:'mol', catName:'Konsep Mol', topic:'8. Konsep Mol', prompt:'Berapakah jumlah mol dan jumlah molekul dalam 16 gram gas O<sub>2</sub> (Mr=32, L=6,02×10<sup>23</sup>)?', opts:['1,0 mol; 6,02×10<sup>23</sup>','0,5 mol; 3,01×10<sup>23</sup>','2,0 mol; 1,204×10<sup>24</sup>','0,25 mol; 1,505×10<sup>23</sup>','0,5 mol; 6,02×10<sup>23</sup>'], key:1, exp:'<strong>Penyelesaian:</strong> n = 16/32 = <strong>0,5 mol</strong>; N = 0,5 × 6,02×10<sup>23</sup> = <strong>3,01×10<sup>23</sup></strong>.' },
+      { no:9, cat:'mol', catName:'Konsep Mol', topic:'9. Volume STP', prompt:'Berapakah volume 8,8 gram gas CO<sub>2</sub> (Mr=44) pada keadaan standar (STP, V<sub>m</sub>=22,4 L/mol)?', opts:['2,24 L','4,48 L','8,96 L','11,2 L','22,4 L'], key:1, exp:'<strong>Penyelesaian:</strong> n = 8,8/44 = 0,2 mol → V = 0,2 × 22,4 = <strong>4,48 L</strong>.' },
+      { no:10, cat:'mol', catName:'Konsep Mol', topic:'10. Gas Non-STP', prompt:'Sebanyak 0,5 mol gas N<sub>2</sub> berada pada 27°C dan tekanan 2 atm (R=0,082). Berapakah volumenya?', opts:['3,075 L','6,15 L','12,30 L','24,60 L','11,20 L'], key:1, exp:'<strong>Rumus:</strong> V = nRT/P = (0,5 × 0,082 × 300) / 2 = <strong>6,15 L</strong>.' },
+      { no:11, cat:'mol', catName:'Konsep Mol', topic:'11. Molaritas', prompt:'Sebanyak 4 gram NaOH (Mr=40) dilarutkan hingga volume larutan 250 mL. Berapakah molaritasnya?', opts:['0,1 M','0,2 M','0,4 M','0,8 M','1,0 M'], key:2, exp:'<strong>Penyelesaian:</strong> n = 4/40 = 0,1 mol; V = 0,25 L → M = 0,1/0,25 = <strong>0,4 M</strong>.' },
+      { no:12, cat:'kadar', catName:'Kadar Zat', topic:'12. % Massa', prompt:'Sebanyak 20 g NaCl dilarutkan dalam 80 g air. Berapakah kadar % massa NaCl dalam larutan?', opts:['15%','20%','25%','40%','80%'], key:1, exp:'<strong>Penyelesaian:</strong> m<sub>total</sub> = 20+80 = 100 g → %m = (20/100)×100% = <strong>20%</strong>.' },
+      { no:13, cat:'kadar', catName:'Kadar Zat', topic:'13. % Volume', prompt:'Sebanyak 35 mL etanol dicampur air hingga volume total 250 mL. Berapakah % volume etanol?', opts:['7%','12%','14%','17,5%','28%'], key:2, exp:'<strong>Penyelesaian:</strong> %V = (35/250)×100% = <strong>14%</strong>.' },
+      { no:14, cat:'kadar', catName:'Kadar Zat', topic:'14. bpj / ppm', prompt:'Dalam 500 gram sampel air terkandung 2,5 mg ion Pb<sup>2+</sup>. Berapakah kadar Pb<sup>2+</sup> dalam ppm (bpj)?', opts:['0,5 ppm','2,5 ppm','5,0 ppm','10,0 ppm','12,5 ppm'], key:2, exp:'<strong>Penyelesaian:</strong> 500 g = 0,5 kg → ppm = 2,5 mg / 0,5 kg = <strong>5,0 ppm</strong>.' },
+      { no:15, cat:'kadar', catName:'Kadar Zat', topic:'15. Kadar Unsur', prompt:'Berapakah % kadar unsur N dalam pupuk urea CO(NH<sub>2</sub>)<sub>2</sub> (Mr=60, Ar N=14)?', opts:['23,33%','28,00%','46,67%','53,33%','60,00%'], key:2, exp:'<strong>Penyelesaian:</strong> %N = [(2×14)/60]×100% = <strong>46,67%</strong>.' },
+      { no:16, cat:'reaksi', catName:'Rumus & Reaksi', topic:'16. RE & RM', prompt:'Senyawa mengandung 40% C, 6,67% H, 53,33% O (Ar C=12, H=1, O=16) dengan Mr=180. Rumus empiris & molekulnya adalah...', opts:['CH<sub>2</sub>O & C<sub>3</sub>H<sub>6</sub>O<sub>3</sub>','CH<sub>2</sub>O & C<sub>6</sub>H<sub>12</sub>O<sub>6</sub>','C<sub>2</sub>H<sub>4</sub>O<sub>2</sub> & C<sub>6</sub>H<sub>12</sub>O<sub>6</sub>','CHO & C<sub>6</sub>H<sub>6</sub>O<sub>6</sub>','CH<sub>3</sub>O & C<sub>6</sub>H<sub>18</sub>O<sub>6</sub>'], key:1, exp:'<strong>Penyelesaian:</strong> Rasio mol C:H:O = 1:2:1 → RE = <strong>CH<sub>2</sub>O</strong> (Mr=30). n = 180/30 = 6 → RM = <strong>C<sub>6</sub>H<sub>12</sub>O<sub>6</sub></strong>.' },
+      { no:17, cat:'reaksi', catName:'Rumus & Reaksi', topic:'17. Senyawa Hidrat', prompt:'Pemanasan 24,95 g CuSO<sub>4</sub>·xH<sub>2</sub>O menyisakan 15,95 g CuSO<sub>4</sub> (Mr=159,5; Mr H<sub>2</sub>O=18). Nilai x adalah...', opts:['2','3','4','5','7'], key:3, exp:'<strong>Penyelesaian:</strong> n(CuSO<sub>4</sub>)=15,95/159,5=0,1 mol; n(H<sub>2</sub>O)=9/18=0,5 mol → x = 0,5/0,1 = <strong>5</strong>.' },
+      { no:18, cat:'reaksi', catName:'Rumus & Reaksi', topic:'18. Reaksi Kimia', prompt:'Sebanyak 4,8 g Mg (Ar=24) bereaksi dengan HCl berlebih: Mg + 2HCl → MgCl<sub>2</sub> + H<sub>2</sub>. Volume H<sub>2</sub> (STP) adalah...', opts:['1,12 L','2,24 L','4,48 L','8,96 L','11,2 L'], key:2, exp:'<strong>Penyelesaian:</strong> n(Mg)=4,8/24=0,2 mol → n(H<sub>2</sub>)=0,2 mol → V = 0,2×22,4 = <strong>4,48 L</strong>.' },
+      { no:19, cat:'reaksi', catName:'Rumus & Reaksi', topic:'19. Pereaksi Pembatas', prompt:'Direaksikan 2 mol N<sub>2</sub> dan 3 mol H<sub>2</sub>: N<sub>2</sub> + 3H<sub>2</sub> → 2NH<sub>3</sub>. Pereaksi pembatas, produk NH<sub>3</sub>, dan zat sisa adalah...', opts:['N<sub>2</sub>; 4 mol NH<sub>3</sub>; sisa 1 mol H<sub>2</sub>','H<sub>2</sub>; 2 mol NH<sub>3</sub>; sisa 1 mol N<sub>2</sub>','H<sub>2</sub>; 3 mol NH<sub>3</sub>; sisa 1 mol N<sub>2</sub>','N<sub>2</sub>; 2 mol NH<sub>3</sub>; sisa 1 mol H<sub>2</sub>','Habis semua; 5 mol NH<sub>3</sub>'], key:1, exp:'<strong>Penyelesaian:</strong> Rasio H<sub>2</sub> (3/3=1) < N<sub>2</sub> (2/1=2) → <strong>H<sub>2</sub> pembatas</strong>; terbentuk <strong>2 mol NH<sub>3</sub></strong>; sisa <strong>1 mol N<sub>2</sub></strong>.' }
+    ];
+
+    let qFilter = 'all', qIdx = 0;
+    let qState = QUIZ_DATA.map(() => ({ sel: null, chk: false, ok: false }));
+
+    function getFilteredQ() { return QUIZ_DATA.map((q,i) => (qFilter==='all' || q.cat===qFilter) ? i : -1).filter(i => i !== -1); }
+    function setQuizFilter(cat) {
+      qFilter = cat;
+      document.querySelectorAll('#tab-latihan .scen-pill').forEach(b => b.classList.toggle('active', b.dataset.cat === cat));
+      const list = getFilteredQ();
+      if (!list.includes(qIdx)) qIdx = list[0];
+      renderQuiz();
+    }
+    function renderQuiz() {
+      const q = QUIZ_DATA[qIdx], st = qState[qIdx], list = getFilteredQ(), lets = ['A','B','C','D','E'];
+      document.getElementById('quizNumGrid').innerHTML = QUIZ_DATA.map((it, i) => {
+        const s = qState[i];
+        let c = 'q-num-btn' + (s.chk ? (s.ok?' correct':' wrong') : '') + (i===qIdx?' current':'') + (qFilter!=='all'&&it.cat!==qFilter?' hidden-filter':'');
+        return `<button class="${c}" onclick="qIdx=${i};renderQuiz();">${it.no}</button>`;
+      }).join('');
+      document.getElementById('qBadgeNum').textContent = `Soal ${q.no} / 19`;
+      document.getElementById('qBadgeCat').textContent = q.catName;
+      document.getElementById('qTopicTag').textContent = q.topic;
+      document.getElementById('qPrompt').innerHTML = q.prompt;
+      document.getElementById('qOptions').innerHTML = q.opts.map((o, oi) => {
+        let c = 'opt-label';
+        if (st.chk) { if (oi===q.key) c+=' is-correct'; else if (oi===st.sel && !st.ok) c+=' is-wrong'; }
+        else if (st.sel === oi) c += ' selected';
+        return `<label class="${c}" onclick="if(!qState[qIdx].chk){qState[qIdx].sel=${oi};renderQuiz();}"><input type="radio" name="qo" ${st.sel===oi?'checked':''} ${st.chk?'disabled':''} style="margin-top:3px;"/><span><strong>${lets[oi]}.</strong> ${o}</span></label>`;
+      }).join('');
+      const pos = list.indexOf(qIdx);
+      document.getElementById('btnPrevQ').disabled = pos <= 0;
+      document.getElementById('btnNextQ').disabled = pos >= list.length - 1;
+      document.getElementById('btnCheckQ').disabled = st.chk;
+      const pb = document.getElementById('qPembahasan');
+      if (st.chk) {
+        pb.style.display = 'block';
+        pb.className = 'fb-box ' + (st.ok ? 'ok' : 'err');
+        pb.innerHTML = `<div style="font-weight:800;margin-bottom:4px;">${st.ok ? '✅ Jawaban BENAR!' : `❌ Belum Tepat. Kunci: ${lets[q.key]}`}</div><div>${q.exp}</div>`;
+      } else pb.style.display = 'none';
+
+      // Scoreboard
+      const chk = qState.filter(s => s.chk), cor = chk.filter(s => s.ok).length;
+      document.getElementById('scoreVal').textContent = Math.round((cor / 19) * 100);
+      document.getElementById('scoreCorrect').textContent = cor;
+      document.getElementById('scoreWrong').textContent = chk.length - cor;
+      document.getElementById('scoreDone').textContent = `${chk.length}/19`;
+      ['hukum','mol','kadar','reaksi'].forEach(cat => {
+        const idxs = QUIZ_DATA.map((x,i)=>x.cat===cat?i:-1).filter(i=>i!==-1);
+        const pct = Math.round((idxs.filter(i=>qState[i].chk && qState[i].ok).length / idxs.length)*100);
+        document.getElementById('catPct-'+cat).textContent = pct + '%';
+        document.getElementById('catBar-'+cat).style.width = pct + '%';
+      });
+    }
+    function stepQuiz(d) { const l = getFilteredQ(), p = l.indexOf(qIdx)+d; if(p>=0 && p<l.length){ qIdx=l[p]; renderQuiz(); } }
+    function checkCurrentQuestion() {
+      const st = qState[qIdx];
+      if (st.sel === null) { showToast('Pilih salah satu jawaban (A–E) terlebih dahulu!', '⚠️'); return; }
+      st.chk = true; st.ok = st.sel === QUIZ_DATA[qIdx].key;
+      renderQuiz();
+    }
+    function resetQuiz() {
+      qState = QUIZ_DATA.map(() => ({ sel: null, chk: false, ok: false }));
+      qFilter = 'all'; qIdx = 0;
+      document.querySelectorAll('#tab-latihan .scen-pill').forEach(b => b.classList.toggle('active', b.dataset.cat === 'all'));
+      renderQuiz();
+      showToast('Latihan soal direset!', '↺');
+    }
+
+    // =========================================================================
+    // 7. INITIALIZE APPLICATION
+    // =========================================================================
+    window.onload = function () {
+      switchTab('lab');
+      selectModule(1, 'lavoisier');
+      resizeCanvas();
+      animate();
+    };
+  </script>
+</body>
+</html>
